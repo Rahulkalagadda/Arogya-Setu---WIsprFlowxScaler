@@ -1,291 +1,357 @@
-# SevaSetu AI - Healthcare Access Platform
+# SevaSetu Awaaz — Multilingual Voice-First Health Communication Assistant
 
-<p align="center">
-  <img src="assets/sevasetu-logo.png" alt="SevaSetu AI - Smarter Care, Happier Patients, Stronger Clinics" width="540" />
-</p>
+> **Speak naturally. Be understood. Share your concern clearly.**  
+> Built for the **Scaler × Wispr Flow Hackathon** on branch `feat/sevasetu-awaaz-redesign`.
 
-<p align="center">
-  <strong>Democratizing Clinical Guidance, Scheme Eligibility, and Emergency Preparedness for Bharat</strong>
-</p>
+SevaSetu Awaaz is a mobile-first, accessible, multilingual voice healthcare communication assistant designed for patients, elderly users, rural/small-town speakers, family caregivers, and ASHA/community helpers across India. It lets people describe symptoms naturally in **Marathi (`mr`)**, **Hindi (`hi`)**, **Hinglish (Roman Hindi-English)**, or **Indian English (`en`)**, catches danger signs immediately, asks gentle clarifying questions (capped at 4 turns), organizes **only user-stated facts** into a plain-language summary, reads the summary aloud for verification, and lets the user confirm, replay, save with separate explicit consent, or share/print the summary.
 
-<p align="center">
-  <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi" alt="FastAPI" /></a>
-  <a href="https://react.dev"><img src="https://img.shields.io/badge/Frontend-React_18-61DAFB.svg?style=flat&logo=react" alt="React" /></a>
-  <a href="https://vitejs.dev"><img src="https://img.shields.io/badge/Build-Vite-646CFF.svg?style=flat&logo=vite" alt="Vite" /></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/Language-TypeScript-3178C6.svg?style=flat&logo=typescript" alt="TypeScript" /></a>
-  <a href="https://python.org"><img src="https://img.shields.io/badge/Language-Python_3.11-3776AB.svg?style=flat&logo=python" alt="Python" /></a>
-  <a href="https://supabase.com"><img src="https://img.shields.io/badge/Database-PostgreSQL_(Supabase)-336791.svg?style=flat&logo=postgresql" alt="PostgreSQL" /></a>
-  <a href="https://qdrant.tech"><img src="https://img.shields.io/badge/Vector_DB-Qdrant_Cloud-DC2626.svg?style=flat" alt="Qdrant" /></a>
-  <a href="https://groq.com"><img src="https://img.shields.io/badge/Inference-Groq_LPU-F05A28.svg?style=flat" alt="Groq" /></a>
-  <a href="https://railway.com"><img src="https://img.shields.io/badge/Deploy-Railway-0B0D0E.svg?style=flat&logo=railway" alt="Railway" /></a>
-  <a href="https://vercel.com"><img src="https://img.shields.io/badge/Deploy-Vercel-000000.svg?style=flat&logo=vercel" alt="Vercel" /></a>
-</p>
+> **Medical Safety Boundary:** SevaSetu Awaaz is strictly a **communication and pre-visit organization assistant**. It never provides a medical diagnosis, never prescribes treatments or medicine dosages, and cannot detect every emergency—if symptoms feel serious at any point, users must call **112** (National Emergency) or **108** (Ambulance) immediately.
+
+> **Clinic Coordination Scope Notice:** Unrelated hospital/clinic booking, receptionist workflows, ABHA, blood bank, lab analysis, and government scheme modules were removed from the active user journey. Optional clinic coordination (Steps 10–11) remains **isolated, unapproved, and not implemented**.
 
 ---
 
-## Executive Summary
+## 1. Key Capabilities
 
-**SevaSetu AI** is a state-of-the-art, low-bandwidth healthcare access platform engineered to bridge medical disparities across rural and urban India. Built with a unified **Luminous White Medical Aesthetic** (`#F8FAFC`), the application provides real-time multilingual voice triage, AI-driven medical report analysis, an interactive government welfare eligibility calculator, longitudinal physiological vitals tracking, a secure health vault, and an offline-first emergency pocketbook.
-
----
-
-## Key Capabilities & Modules
-
-### 1. Clinical Command Center (`/dashboard`)
-* **Ayushman ABHA Pass**: Ceramic health card with verified 14-digit ABHA ID, micro-QR code, and quick-copy actions.
-* **Longitudinal Telemetry Charts**: Real-time AreaCharts tracking Blood Pressure, Heart Rate, SpO2, and Blood Glucose with clinical reference ranges.
-* **Clinical Matrix & Quick Actions**: Fast shortcuts to chat triage, lab analysis, appointment booking, and emergency protocols.
-* **Active Episode Tracker**: Visual progress bar for ongoing clinical investigations and follow-ups.
-
-### 2. Precision Vitals Studio (`/vitals`)
-* **Multi-Vital Telemetry Monitoring**: Dynamic charts for Systolic/Diastolic BP, Heart Rate, SpO2, Blood Glucose, Respiratory Rate, and Core Temperature.
-* **Timeframe Switching**: Granular filtering across **24 Hours**, **7 Days**, **30 Days**, and **90 Days**.
-* **Clinical Metric Logging Modal**: Patient vital entry with instant calculation and threshold validation.
-* **Precision Audit Trail**: Tabular historical record with clinical flags (`Normal`, `Elevated`, `Attention Required`).
-
-### 3. Personal Settings & Account Control (`/profile`)
-* **Clinical Demographics**: Age, Gender, Blood Group, Height, Weight, and District.
-* **Live Computed BMI Badge**: Automatic calculation of BMI and WHO weight classification with color-coded badges.
-* **Curated Cartoon Face Avatars**: Selection of 9 high-resolution cartoon avatars (strictly zero human faces).
-* **Two-Factor Authentication (2FA)**: Security modal supporting TOTP authenticator setup and backup codes.
-* **Emergency Contacts & Allergies**: Interactive management of next-of-kin contacts and drug/environmental allergy tags.
-* **Data Portability**: One-click complete clinical profile export in JSON / FHIR-ready format.
-
-### 4. Secure Health Vault (`/health-vault`)
-* **Categorized Clinical Document Explorer**: Instant filtering across **Lab Reports**, **Prescriptions**, **Discharge Summaries**, and **Imaging & Scans**.
-* **Bento & Table Views**: Flexible presentation modes for high-density document inspection.
-* **Side-Drawer Document Inspector**: Deep inspection of diagnostic summaries, issuing physicians, and download links.
-
-### 5. AI Voice & Chat Triage (`/chat`)
-* **Multilingual Bidirectional Interaction**: Full conversational support in English, Hindi (हिन्दी), Telugu (తెలుగు), and Odia (ଓଡ଼ିଆ).
-* **Voice-First Engine**: Real-time Speech-to-Text (STT) and Speech-to-Voice (TTS) with dialect-adapted clinical prompts.
-* **LPU Inference**: Powered by Groq Cloud LPU (`llama-3.3-70b-versatile`) with under 600 ms time-to-first-token.
-
-### 6. Medical Report & Lab Analysis (`/analysis`)
-* **Client-Side Compression**: High-efficiency HTML5 Canvas image optimization reducing multi-megabyte scans to <500 KB in ~50 ms.
-* **Vision OCR & Clinical Parsing**: Automatic extraction and explanation of complex medical terminology into patient-friendly language.
-
-### 7. National Healthcare Directory & Jan Aushadhi Locator (`/directory`)
-* **Vector Semantic Search**: RAG-powered geospatial search via Qdrant Cloud across **40,000+ national hospitals** and **Jan Aushadhi generic pharmacy centres**.
-* **Filter by Care Level**: Immediate triage between Primary Health Centres (PHC), Community Health Centres (CHC), District Civil Hospitals, and Super-Specialty Institutes.
-
-### 8. Government Welfare Scheme Calculator (`/schemes`)
-* **3-Step Eligibility Wizard**: Instant qualification check for **Ayushman Bharat (PM-JAY)**, **BSKY**, **Aarogyasri**, **MJPJAY**, and maternal health programs.
-* **Document Readiness Checklist**: Automated generation of required identity documents (Ration Card, Income Certificate, Aadhar).
-
-### 9. 100% Offline Emergency First-Aid Pocketbook (`/emergency`)
-* **Network-Independent Protocols**: Service-worker cached life-saving workflows for snakebites, severe burns, heatstroke, poisoning, and CPR.
-* **Direct Emergency Dialers**: One-touch telephony dialing for National Ambulance (**108**), Health Helpline (**104**), and Women Helpline (**1091**).
+- **End-to-End Voice-First Journey:**  
+  `Welcome` → `Language Selection (Auto / Marathi / Hindi / Hinglish / Indian English)` → `Speaker Context (Myself / Family Member / Helping Someone)` → `Start Method (Speak Live / Record Message)` → `Explicit Privacy & Consent Gate` → `Voice Conversation or Single-Turn Recording` → `Transcript Verification & Editing` → `Emergency Screening` → `Intelligent Clarification (max 4 questions)` → `Summary Review, Edit & Audio Read-Aloud` → `User Confirmation` → `Replay / Optional Token-Scoped Save / Explicit Copy-Share-Download-Print`.
+- **True Multilingual & Code-Switching Pipeline:**
+  - **Auto-detect honesty:** Starts in `"undetermined"` until meaningful patient speech arrives—never defaults to English prematurely.
+  - **Session language stability:** Locks onto detected Marathi/Hindi/Hinglish/English across turns while supporting intentional mid-conversation language switches.
+  - **Zero Urdu leakage:** Explicitly separates `"ur"` (`[\u0600-\u06FF]`) from `"hi"`, performs automatic `hi` Devanagari rescue re-decoding when Whisper mis-emits Urdu script for Hindi audio, and asks the speaker to repeat if unrecoverable.
+  - **Akṣara-aware Hinglish transliteration:** Preserves raw original ASR transcripts while letting users toggle `Auto` / `Devanagari` / `Hinglish` display preferences.
+  - **Localized extraction & first-person summaries:** Symptom tags (`ताप`, `बुखार`, `Fever`), field labels (`कालावधी`, `अवधि`, `Duration`, `वय`, `उम्र`, `Age`), and patient-owned narrative summaries all match the active conversation language and speaker perspective.
+- **Speech Provider Abstraction & Honest Telemetry:**
+  - Primary server STT: `GroqWhisperSTTProvider` (`whisper-large-v3` with medical/Indic prompt + PCM16 silence trimming) behind `SpeechProviderRegistry`, alongside optional `VexylIndicSTTProvider` (`VEXYL IndicConformer`) when self-hosted.
+  - Separate client fallback: Browser `Web Speech API` fallback, explicitly labeled in the UI (never disguised as Wispr Flow).
+  - Primary TTS: `IndicNeuralTTSProvider` using neural Indian voices (`hi-IN-SwaraNeural`, `mr-IN-AarohiNeural`, `en-IN-NeerjaExpressiveNeural` and male counterparts) with optional Svara / Kokoro adapters.
+  - Confidence-gated normalization (`ConfidenceGatedNormalizer`): Normalizes high-confidence medication spellings and flags ambiguous phonetic matches in `uncertain_terms` rather than silently altering clinical terms.
+- **Emergency Screening & Interruption:**
+  - Deterministic multilingual keyword/phrase screening across English, Hindi, Hinglish, and Marathi (`chest pain`, `breathing difficulty`, `unconscious`, `heavy bleeding`, `stroke signs`, `severe pediatric distress`, etc.) runs synchronously before summarization on every turn and immediately overrides normal flow with `112` / `108` guidance, voice readout, and an explicit non-guarantee disclaimer.
+- **Security & Privacy Hardening:**
+  - Separate explicit consents for AI voice processing (`consent_granted`) vs optional database saving (`save_consent`).
+  - **Cookie + CSRF Ownership Isolation:** Cryptographic owner tokens are issued as `HttpOnly`, `SameSite=Lax` (or `None` + `Secure` in cross-origin prod) cookies (`awaaz_owner`), hashed via SHA-256 into `owner_token_hash`, paired with HMAC-signed CSRF validation (`GET /api/awaaz/csrf` + `X-Awaaz-CSRF`), with one-time migration (`POST /api/awaaz/migrate-legacy-tokens`) from legacy `localStorage` tokens. Raw owner tokens are never returned in JSON or placed in URLs/logs.
+  - **Category-Scoped Rate Limiting & Proxy Safety:** Redis-backed shared sliding-window rate limiter (`REDIS_URL`) with safe fallback to single-worker dev memory (`stt: 30/min`, `conversation: 45/min`, `tts: 60/min`, `summary_save: 30/min`, `general: 120/min`), counting even failed requests, ignoring unverified `X-Forwarded-For` headers unless `TRUSTED_PROXY_IPS` matches, plus `10 MB` audio upload cap, `max_length=2000` input bounds, and HTTP security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`).
+  - **Strict Production Startup Guards:** In `ENVIRONMENT=production`, `Settings.validate_runtime_security()` fails cleanly on startup if `SECRET_KEY` (no weak default!), `DATABASE_URL`, `GROQ_API_KEY`, or explicit `ALLOWED_ORIGINS` are missing; Vite production builds fail clearly if `VITE_API_BASE_URL` is unset (no legacy fallback host).
 
 ---
 
-## Instant Evaluation Credentials
+## 2. Preliminary Synthetic STT Benchmark (Limited Scope)
 
-For rapid assessment and testing without registering a new phone number, use the pre-configured BITSoM clinical persona:
+> **Scope Warning:** The benchmark below uses **only 8 clean synthetic `edge-tts` audio clips**. It is a **preliminary synthetic sanity benchmark**, **not** a real-world human speech accuracy benchmark, and must not be cited as clinical or field STT accuracy.
 
-| Field | Value | Notes |
-| :--- | :--- | :--- |
-| **Email** | `rahul@sevasetu.in` | Pre-verified patient profile |
-| **Password** | `Rahul@123` | Demo password |
-| **Name** | Rahul Sharma | Age: 21, Gender: Male |
-| **District** | Mumbai | Blood Group: `O+` |
-| **ABHA ID** | `91-8273-4920-1124` | Verified Ayushman ABHA account |
-| **Clinical Context** | Penicillin Allergy | Baseline: Preventive Fitness |
+Measured on 8 synthetic non-patient Indian healthcare utterances (`hi_01`–`hi_02`, `hg_01`–`hg_02`, `mr_01`–`mr_02`, `en_01`–`en_02`) synthesized with `edge-tts` (`hi-IN-SwaraNeural`, `hi-IN-MadhurNeural`, `mr-IN-AarohiNeural`, `mr-IN-ManoharNeural`, `en-IN-NeerjaExpressiveNeural`, `en-IN-PrabhatNeural`) and evaluated via [`backend/tests/benchmark_stt.py`](backend/tests/benchmark_stt.py) against live `Groq whisper-large-v3` (raw outputs saved in [`backend/tests/benchmark_results.json`](backend/tests/benchmark_results.json)):
 
-*Alternative 1-Click Action*: On the Login page (`/login`), click the **"Quick Demo: Rahul Sharma"** button to immediately authenticate into the platform.
+| Pipeline Configuration | Clips | Avg WER | Avg CER | Avg Latency (ms) | Lang Detection Accuracy | Urdu-Script Leakage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Raw Groq `whisper-large-v3` Baseline** (direct API, no prompt/rescue) | 8 | `0.4949` | `0.3379` | `1938.0` | `N/A` *(Marathi mislabeled as `hindi` on 2/2 clips)* | `0 / 8` |
+| **SevaSetu Awaaz Auto-Detect** (`/api/voice/transcribe`, `auto`) | 8 | `0.3978` | `0.2708` | `2912.1` | `100%` (`8 / 8` synthetic) | `0 / 8` |
+| **SevaSetu Awaaz Language-Hinted** (`/api/voice/transcribe`, `hi`/`mr`/`en`) | 8 | `0.3806` | `0.2985` | `2794.8` | `100%` (`8 / 8` synthetic) | `0 / 8` |
+
+### Methodology Notes & Known Measurement Distortions
+
+- **Hinglish Script Distortion (`hg_01`, `hg_02`):** Reference strings in `BENCHMARK_CORPUS` are Roman script (`"Mujhe kal se high fever aur weakness lag rahi hai"`), whereas Whisper outputs Hindi+English code-switching primarily in Devanagari/mixed script (`"मुझे कल से high fever और weakness लग रही है।"`). That cross-script mismatch inflates `hg_01`/`hg_02` WER to `0.70–1.00` even when spoken words are recognized accurately.
+- **Number Formatting Distortion (`en_02`):** `"seventy"` transcribed as `"70"` counted as `0.1000` WER because text normalization does not canonicalize spoken number words.
+- **Latency Comparison Caveat:** `raw_groq_baseline` calls the Groq SDK directly, whereas `awaaz_auto_detect` and `awaaz_hint_locked` run through FastAPI `TestClient` → `/api/voice/transcribe` (adding normalization + two-pass Marathi/rescue logic overhead plus Groq Cloud network variance).
+- **Zero Acoustic Realism:** `edge-tts` clips have no background noise, room reverberation, microphone clipping, dialectal pronunciation, hesitations, or natural multi-second breathing pauses.
+- **Plan for Natural-Speech Evaluation:** Before field deployment, collect consented non-patient recordings (with institutional/participant opt-in and local/approved-only storage) spanning Pune/Vidarbha/Konkan Marathi accents, UP/Bihar/MP/Delhi Hindi accents, urban Hinglish, Marathish (`मराठी`+English), Indian English, natural pauses, domestic/clinic background noise, fast/slow speech rates, and short (1–3 word) vs long (30+ sec) turns.
 
 ---
 
-## Technical Architecture
+## 3. Architecture & System Diagrams (10 Mermaid Views)
+
+### 3.1 Complete System Architecture
 
 ```mermaid
-graph TD
-    User([Citizen / Healthcare Worker]) -->|Interacts via Voice, Chat, or Upload| Client[React 18 PWA + Vite (Vercel)]
-    Client -->|Client-Side Compression| CanvasEngine[HTML5 Canvas Pipeline (<500KB in ~50ms)]
-    CanvasEngine -->|Compressed Payload| APIGateway[FastAPI Gateway (Railway / Localhost:8000)]
-    
-    APIGateway -->|Clinical Reasoning & Triage| GroqLLM[Groq LPU Cloud (LLaMA-3.3-70B)]
-    APIGateway -->|Semantic Vector Search (40k+ Facilities)| Qdrant[Qdrant Cloud Vector Cluster]
-    APIGateway -->|Relational Data & Auth| Supabase[(Supabase PostgreSQL Pooler)]
-    APIGateway -->|Secure Medical Records| Cloudinary[(Cloudinary Encrypted Storage)]
-    
-    Client -.->|Zero-Network Fallback| ServiceWorker[PWA Service Worker Cache]
-    ServiceWorker -.->|Offline Protocols| LocalPocketbook[(Offline First-Aid Protocols)]
+flowchart TB
+    User["Patient / Caregiver / Helper (Mobile or Desktop Browser)"]
+    UI["React + Vite PWA Frontend (/AI-Health-Chatbot-n8n-main)"]
+    BrowserFallback["Browser Web Speech API Fallback (Explicitly Labeled)"]
+
+    subgraph Backend["FastAPI Backend (/backend)"]
+        Middleware["Rate Limit Middleware (Redis / Dev Fallback) + Security Headers"]
+        AwaazRouter["/api/awaaz/* Routes (Turns, Verify, Summarize, Cookie + CSRF Save)"]
+        VoiceRouter["/api/voice/* REST + /stream-stt /stream-tts WebSockets"]
+        Guardrails["Emergency Screening & Non-Diagnosis Guardrails"]
+        AwaazSvc["AwaazService (Lang State, Clarification Cap, Extraction, Summary)"]
+        VoiceSvc["IndicSTTService + IndicTTSService + ConfidenceGatedNormalizer"]
+        Translit["Devanagari <-> Hinglish Akṣara Transliterator"]
+    end
+
+    GroqSTT["Groq Cloud API (whisper-large-v3 STT + gpt-oss-20b)"]
+    VexylSTT["Optional Self-Hosted VEXYL IndicConformer STT"]
+    EdgeTTS["Microsoft Edge Neural Indic TTS (hi-IN / mr-IN / en-IN)"]
+    DB["SQLAlchemy Store (PostgreSQL Primary / SQLite sevasetu_local.db Fallback)"]
+
+    User --> UI
+    UI -.->|"Fallback only when backend stream unavailable"| BrowserFallback
+    UI -->|"HTTPS REST + WSS Audio/TTS"| Middleware
+    Middleware --> AwaazRouter
+    Middleware --> VoiceRouter
+    AwaazRouter --> Guardrails
+    AwaazRouter --> AwaazSvc
+    AwaazSvc --> Translit
+    VoiceRouter --> VoiceSvc
+    VoiceSvc --> Translit
+    VoiceSvc -->|"Primary active STT"| GroqSTT
+    VoiceSvc -.->|"Optional when online"| VexylSTT
+    VoiceSvc -->|"Neural TTS audio"| EdgeTTS
+    AwaazSvc -->|"Structured JSON + Summary"| GroqSTT
+    AwaazRouter -->|"Consent-gated SHA-256 owner-scoped summaries"| DB
+```
+
+### 3.2 Patient User Journey Flow
+
+```mermaid
+flowchart LR
+    S1["1. Welcome Screen"] --> S2["2. Language Selection (Auto / MR / HI / Hinglish / EN)"]
+    S2 --> S3["3. Speaker Context (Myself / Family / Helping)"]
+    S3 --> S4["4. Start Method (Live Voice / Record Message)"]
+    S4 --> S5["5. Explicit Privacy & AI Consent Gate"]
+    S5 -->|"Agreed"| S6["6. Voice Input & Transcript Verification"]
+    S5 -->|"Cancelled"| S4
+    S6 --> S7["7. Emergency Screening (Every Turn)"]
+    S7 -->|"Red Flag Detected"| E["Emergency Override Screen (112 / 108 + Voice Guidance)"]
+    S7 -->|"Safe"| S8["8. Gentle Clarification (Max 4 Questions)"]
+    S8 -->|"Needs More Context"| S6
+    S8 -->|"Ready or Turn Cap Reached"| S9["9. Summary Review, Edit & Auto Read-Aloud"]
+    S9 --> S10["10. User Confirmation, Replay, Optional Save & Share"]
+```
+
+### 3.3 Voice Conversation Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    actor Patient
+    participant UI as "React VoiceConversationStage"
+    participant WS as "/api/voice/stream-stt (WebSocket)"
+    participant STT as "IndicSTTService (Whisper / VEXYL)"
+    participant API as "POST /api/awaaz/process-turn"
+    participant Guard as "GuardrailService"
+    participant LLM as "AwaazService + Groq LLM"
+    participant TTS as "/api/voice/synthesize (Edge Neural TTS)"
+
+    Patient->>UI: Grants consent & speaks concern
+    UI->>WS: Streams PCM16 audio frames + session_lang_state
+    WS->>WS: trim_silence_pcm16 + speech energy check
+    WS->>STT: Transcribe (language=auto/locked, Urdu rescue if needed)
+    STT-->>WS: Final transcript + detected_language + confidence_flags
+    WS-->>UI: JSON transcript event (original + display script)
+    UI->>API: transcript + session_language_state + speaker_context + history
+    API->>Guard: Screen text for localized emergency signs
+    alt Emergency Triggered
+        Guard-->>API: is_emergency=true (112/108 guidance)
+        API-->>UI: Stop clarifying & open EmergencyScreen
+    else Safe Turn
+        API->>LLM: Extract symptoms/duration/severity/age & check <=4 question cap
+        LLM-->>API: assistant_reply + structured_extraction + summary_text
+        API-->>UI: Localized reply + tts_voice + tts_language
+        UI->>TTS: Synthesize assistant_reply in active voice
+        TTS-->>UI: MP3 audio stream played to Patient
+    end
+```
+
+### 3.4 STT Pipeline (Audio Capture to Normalized Transcript)
+
+```mermaid
+flowchart TD
+    Mic["Browser Mic (AudioWorklet / MediaRecorder)"] -->|"PCM16 / WebM / MP3"| Check{"Backend STT Streaming Available?"}
+    Check -->|"Yes"| Route["/api/voice/stream-stt or /api/voice/transcribe"]
+    Check -->|"No (Explicit Fallback)"| WebSpeech["Browser Web Speech API (Labeled Fallback)"]
+    Route --> Trim["trim_silence_pcm16 + RMS Energy Gate"]
+    Trim --> Provider{"Provider Selection"}
+    Provider -->|"When configured & online"| Vexyl["VEXYL IndicConformer STT"]
+    Provider -->|"Default / Fallback"| Whisper["Groq whisper-large-v3 (Indic Medical Prompt)"]
+    Whisper --> ScriptChk{"Contains Urdu Script (U+0600..U+06FF)?"}
+    ScriptChk -->|"Yes"| Rescue["Re-decode with language='hi' Devanagari Rescue"]
+    ScriptChk -->|"No"| LowConf["Inspect Segment avg_logprob / no_speech_prob"]
+    Rescue -->|"Still Urdu"| Reject["Reject Urdu as urdu_rejected=true & Request Repeat"]
+    Rescue -->|"Rescued Devanagari"| LowConf
+    LowConf --> Norm["ConfidenceGatedNormalizer (Exact/Safe Meds Only; Flag Uncertain)"]
+    Norm --> Disp["TransliterationService (Auto / Devanagari / Hinglish Display)"]
+```
+
+### 3.5 AI Processing, State Management & Clarification Pipeline
+
+```mermaid
+flowchart TD
+    TurnIn["Verified Transcript Turn + History"] --> LangState["resolve_session_language_state (Undetermined -> Locked / Switch)"]
+    LangState --> Det["Deterministic Multilingual Symptom, Duration, Severity & Age Extractor"]
+    Det --> Unc{"Uncertain Medication or Low Speech Clarity?"}
+    Unc -->|"Unclear Utterance"| AskRepeat["Return Polite Localized Repeat Prompt"]
+    Unc -->|"Valid Utterance"| Count{"User Turns >= 4 (and no uncertain med)?"}
+    Count -->|"No & Missing Key Context"| Clarify["Groq gpt-oss-20b / Template Single Focused Follow-Up Question"]
+    Count -->|"Yes or Key Fields Present"| Ready["Mark ready_for_summary=true"]
+    Clarify --> Merge["Merge Deterministic + LLM Facts (Evidence-Gated; No Diagnosis)"]
+    Ready --> Merge
+    Merge --> Build["Generate First-Person / Caregiver Narrative in Active Language & Script"]
+```
+
+### 3.6 Emergency Screening & Interruption Flow
+
+```mermaid
+flowchart TD
+    Text["Every User Input / Record Upload / Final Summarize"] --> NormTxt["Normalize Script & Romanized Hinglish/Marathi Variants"]
+    NormTxt --> Match{"Matches Critical Pattern? (Chest pain, dyspnoea, stroke, unconscious, heavy bleed, self-harm, pediatric red flags)"}
+    Match -->|"No"| NormalFlow["Continue Normal Clarification or Summary"]
+    Match -->|"Yes"| Override["Set is_emergency=true & stage='emergency'"]
+    Override --> ClearFollowup["Suppress Normal Follow-Up & Summary Readiness"]
+    ClearFollowup --> PlayAudio["Play Immediate Localized Voice Warning (EN / HI / MR)"]
+    PlayAudio --> ShowCard["Render EmergencyScreen (112 / 108 Call Actions + Immediate Steps + Non-Guarantee Disclaimer)"]
+```
+
+### 3.7 Summary Review, Confirmation, Replay & Sharing Flow
+
+```mermaid
+flowchart TD
+    Enter["Enter SummaryReviewStage"] --> AutoRead["Auto Read-Aloud Summary Once (Repeat / Stop Audio Controls)"]
+    AutoRead --> Inspect["Patient Inspects Narrative, Symptom Pills, Duration, Severity, Age & Uncertain/Missing Notices"]
+    Inspect --> Edit{"Needs Corrections?"}
+    Edit -->|"Yes"| InlineEdit["Edit Text, Add/Remove Symptom Tags, Update Duration / Severity / Age"]
+    InlineEdit --> Inspect
+    Edit -->|"No"| Confirm["Click Confirm Summary (All Fields Marked user_confirmed)"]
+    Confirm --> DoneStage["ConfirmedSummaryStage"]
+    DoneStage --> Replay["Replay Audio Summary"]
+    DoneStage --> Share["Explicit User Action: Copy / Web Share / Download .txt / Print"]
+    DoneStage --> SaveChk{"Separate Explicit Save Consent Checked?"}
+    SaveChk -->|"No"| Ephemeral["Keep Ephemeral Only (Cleared on Restart)"]
+    SaveChk -->|"Yes"| TokenSave["POST /api/awaaz/save-summary (X-Awaaz-CSRF) -> HttpOnly Cookie (awaaz_owner)"]
+```
+
+### 3.8 Optional / Isolated Clinic Handoff Architecture (NOT APPROVED / NOT IMPLEMENTED)
+
+```mermaid
+flowchart LR
+    Done["ConfirmedSummaryStage (Patient-Owned Summary)"] -.->|"ISOLATED SCOPE BOUNDARY (Not Approved in Current Build)"| OptGate["Future Explicit Clinic Handoff Consent (Unimplemented)"]
+    OptGate -.->|"Would Send User-Confirmed JSON Only"| ClinicAPI["Future Clinic Intake Endpoint (Removed from Active Product)"]
+    ClinicAPI -.->|"Would Route to Queue"| Reception["Future Receptionist / Doctor Triage View (Not Implemented)"]
+```
+
+### 3.9 Database Schema ER Diagram
+
+```mermaid
+erDiagram
+    AWAAZ_SAVED_SUMMARIES {
+        string id PK "UUID string"
+        string session_id UK "Indexed unique session ID"
+        string owner_token_hash "Indexed SHA-256 hash of HttpOnly owner token"
+        string language "mr | hi | hinglish | en"
+        string speaker_context "myself | family_member | helping_someone"
+        string subject_label "Optional caregiver subject relation"
+        text confirmed_summary "User-confirmed narrative text"
+        json structured_extraction "Reported symptoms, duration, severity, age"
+        json transcript "Transcript turns"
+        boolean user_confirmed "Must be true to save"
+        boolean save_consent "Explicit separate consent flag"
+        datetime created_at "UTC creation timestamp"
+    }
+```
+
+### 3.10 API & Frontend Interaction Diagram
+
+```mermaid
+flowchart LR
+    FE["Frontend awaazApi.ts & useAwaazVoice.ts"]
+    H["GET /health (Status & Languages)"]
+    P["GET /api/awaaz/providers (Honest STT/TTS/Wispr Capabilities)"]
+    V["POST /api/awaaz/verify-transcript (Consent + Normalize)"]
+    F["POST /api/awaaz/format-transcript (Original / Devanagari / Hinglish View)"]
+    T["POST /api/awaaz/process-turn (Guardrail + Language State + Clarification + Summary)"]
+    S["POST /api/awaaz/summarize (Final Confirmation Refresh)"]
+    SV["POST / GET / DELETE /api/awaaz/save[d]-summar[ies] + /csrf + /migrate-legacy-tokens (HttpOnly Cookie + CSRF)"]
+    VS["POST /api/voice/transcribe & /synthesize & WS /stream-stt & /stream-tts"]
+
+    FE --> H
+    FE --> P
+    FE --> V
+    FE --> F
+    FE --> T
+    FE --> S
+    FE --> SV
+    FE --> VS
 ```
 
 ---
 
-## Technology Stack
+## 4. Technology Stack & Folder Structure
 
-| Layer | Component | Technologies |
-|---|---|---|
-| **Frontend Web & PWA** | Client Application | React 18, TypeScript, Vite, Tailwind CSS, Lucide SVG Icons (100% emoji-free), Recharts |
-| **Backend API Gateway** | Application Server | FastAPI (Python 3.11), Pydantic v2, Uvicorn, SQLAlchemy, Alembic |
-| **AI Inference** | Large Language Models | Groq LPU Cloud (`llama-3.3-70b-versatile`, `llama-4-scout-17b`) |
-| **Vector Database & RAG** | Facility Search | Qdrant Cloud Vector Cluster (Dense 384-dim semantic embeddings) |
-| **Relational Database** | User & Clinical Data | PostgreSQL 15 via Supabase Connection Pooler (`ap-south-1`) |
-| **Authentication** | Identity Provider | Supabase Auth (Email/Password + Google OAuth) + JWT Bearer Tokens |
-| **Medical Imaging** | File Storage | Cloudinary CDN with signed upload presets |
-| **Hosting & CI/CD** | Infrastructure | Vercel (Edge CDN Frontend), Railway (Containerized Backend) |
+- **Frontend (`AI-Health-Chatbot-n8n-main/`):** React 18, TypeScript, Vite 5, Tailwind CSS, Lucide Icons, Web Audio API + WebSocket STT/TTS client ([`src/pages/VoiceAwaaz.tsx`](AI-Health-Chatbot-n8n-main/src/pages/VoiceAwaaz.tsx), [`src/hooks/useAwaazVoice.ts`](AI-Health-Chatbot-n8n-main/src/hooks/useAwaazVoice.ts), [`src/services/awaazApi.ts`](AI-Health-Chatbot-n8n-main/src/services/awaazApi.ts)).
+- **Backend (`backend/`):** Python, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy (PostgreSQL primary + resilient local SQLite `sevasetu_local.db`), Groq SDK (`whisper-large-v3` + `openai/gpt-oss-20b`), `edge-tts`, `numpy`.
+- **Tests & Benchmarks (`backend/tests/`):**
+  - [`backend/tests/test_awaaz_flow.py`](backend/tests/test_awaaz_flow.py) — 18 end-to-end & security tests covering `'undetermined'` auto-detect init, consent gates, `HttpOnly` cookie + CSRF + legacy token migration isolation, production secret validation, category rate limiting + proxy isolation, confidence-gated meds, unclear speech repeat, multilingual emergencies, 3-turn HI/Hinglish/MR flows, code-switching, Urdu rejection, clarification cap, `age` extraction, `max_length=2000` validation, security headers, and TTS→STT→LLM→TTS round trips.
+  - [`backend/tests/benchmark_stt.py`](backend/tests/benchmark_stt.py) — Preliminary 8-clip synthetic Edge-TTS STT sanity benchmark generating [`backend/tests/benchmark_results.json`](backend/tests/benchmark_results.json).
+  - [`backend/tests/natural_speech_eval.py`](backend/tests/natural_speech_eval.py) & [`backend/tests/natural_speech_manifest.example.json`](backend/tests/natural_speech_manifest.example.json) — Reproducible evaluation harness for consented natural-speech audio (regional Marathi/Hindi accents, Hinglish script-aware WER, Marathish, Indian English, pauses, speeds, and noise) with strict consent & external-upload authorization guards.
 
 ---
 
-## Repository Structure & Git Hygiene
+## 5. Local Setup & Verification
 
-```text
-Health-AIChatbot/
-├── .gitignore                      # Master repository hygiene policy
-├── README.md                       # Comprehensive platform documentation
-├── hospital_directory.json         # Raw dataset (41MB, excluded from Git)
-├── requirements.txt                # Root-level requirements
-├── run_all.bat                     # Windows one-click start script
-│
-├── assets/                         # Brand identity and vector logos
-│   ├── sevasetu-icon.png           # Square app icon
-│   └── sevasetu-logo.png           # Horizontal brand logo
-│
-├── AI-Health-Chatbot-n8n-main/    # Frontend Application (React + Vite)
-│   ├── .gitignore                  # Frontend-specific exclusions
-│   ├── public/                     # PWA manifest, service worker (sw.js), icons
-│   ├── src/
-│   │   ├── components/             # Reusable clinical UI components & layouts
-│   │   ├── contexts/               # Auth, Language, Notification contexts
-│   │   ├── data/                   # Offline first-aid protocols & scheme datasets
-│   │   ├── pages/                  # Dashboard, Vitals, Profile, Vault, Chat, Analysis
-│   │   ├── services/               # API clients, Supabase client, chat service
-│   │   └── utils/                  # Canvas image compressor, formatters
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.ts
-│
-└── backend/                        # Backend Application (FastAPI)
-    ├── .gitignore                  # Backend-specific exclusions
-    ├── .env.example                # Safe environment template
-    ├── alembic/                    # Database migrations
-    ├── app/
-    │   ├── config/                 # Pydantic settings & database engine
-    │   ├── models/                 # SQLAlchemy models (User, Vital, Episode, Scheme)
-    │   ├── routes/                 # API routers (auth, chat, vitals, analysis, schemes)
-    │   └── services/               # Groq LLM, Qdrant search, Cloudinary storage
-    ├── scripts/                    # Utility, seeding & verification scripts (ignored by Git)
-    ├── Dockerfile                  # Container specification
-    ├── Procfile                    # Railway process configuration
-    └── requirements.txt            # Python backend dependencies
+### 5.1 Backend Setup
+
+```powershell
+cd backend
+.\venv\Scripts\activate          # or create venv & pip install -r requirements.txt
+# Configure backend/.env with GROQ_API_KEY (and optional DATABASE_URL / VEXYL_* / SVARA_TTS_URL)
+uvicorn app.main:app --reload --port 8000
 ```
 
-### Git Hygiene Policy
-All of the following items are strictly ignored and will never be committed to GitHub:
-- **Raw Datasets**: Large JSON/CSV dumps (e.g., `hospital_directory.json`).
-- **One-off Scripts**: All `test_*.py`, `seed_*.py`, `check_*.py`, and `verify_*.py` files.
-- **Environment & Secrets**: `.env`, `.env.*`, `secret.txt`, `credentials*.json` (only `.env.example` is tracked).
-- **Caches & Dependencies**: `__pycache__/`, `venv/`, `node_modules/`, `dist/`.
+> If `DATABASE_URL` is unset or unreachable locally, the backend automatically falls back to [`backend/sevasetu_local.db`](backend/sevasetu_local.db) and runs schema column migrations (`owner_token_hash`) safely on startup.
 
----
+### 5.2 Frontend Setup
 
-## Local Development Setup
-
-### Prerequisites
-- **Python 3.11+**
-- **Node.js 18+** with `npm`
-- **Windows PowerShell** or standard terminal
-
----
-
-### Step 1: Backend Setup (FastAPI)
-
-1. Open a terminal in `backend/`:
-   ```powershell
-   cd backend
-   ```
-
-2. Create and activate a Python virtual environment:
-   ```powershell
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   ```
-
-3. Install required packages:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-
-4. Configure your `.env` file (copy from `.env.example`):
-   ```powershell
-   cp .env.example .env
-   ```
-
-5. Launch the FastAPI server:
-   ```powershell
-   uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-   ```
-
-* Backend URL: `http://127.0.0.1:8000`
-* Swagger Interactive Docs: `http://127.0.0.1:8000/docs`
-
----
-
-### Step 2: Frontend Setup (Vite + React)
-
-1. Open a separate terminal in `AI-Health-Chatbot-n8n-main/`:
-   ```powershell
-   cd AI-Health-Chatbot-n8n-main
-   ```
-
-2. Install dependencies:
-   ```powershell
-   npm install
-   ```
-
-3. Start the Vite development server:
-   ```powershell
-   npm run dev
-   ```
-
-* Frontend Application: `http://localhost:5173`
-
----
-
-### Step 3: One-Click Startup (Windows)
-
-To start both the Backend and Frontend concurrently in one step, double-click:
-```cmd
-run_all.bat
+```powershell
+cd AI-Health-Chatbot-n8n-main
+npm install
+npm run dev
 ```
-This batch file validates Python and Node dependencies, launches the FastAPI server on port 8000, and starts the Vite development server on port 5173.
+
+Open `http://localhost:5173` (or `/voice`) in Chrome/Edge with microphone permissions enabled.
+
+### 5.3 Running Tests & Quality Checks
+
+```powershell
+# Backend test suite (18 tests)
+cd backend
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# Re-run preliminary 8-clip synthetic STT benchmark
+.\venv\Scripts\python.exe tests/benchmark_stt.py
+
+# Validate consented natural-speech evaluation manifest locally (dry-run; never uploads audio without --allow-external-upload)
+.\venv\Scripts\python.exe tests/natural_speech_eval.py --manifest <your_local_manifest.json> --dry-run
+
+# Full-repo frontend ESLint, TypeScript check & production bundle
+cd ..\AI-Health-Chatbot-n8n-main
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
 ---
 
-## Production Deployment
+## 6. Feature Status Matrix & Readiness Classification
 
-### Backend Deployment (Railway)
-1. In Railway, create a new project connected to your GitHub repository.
-2. Set the **Root Directory** to `/backend`.
-3. Set the build command to `pip install -r requirements.txt`.
-4. Set the start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-5. Add all required environment variables (`DATABASE_URL`, `GROQ_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `CLOUDINARY_*`).
-6. Verify deployment at: `https://aihealthsolution-leadsphere-production.up.railway.app/`.
+> **Classification:** **`Hackathon demo ready`** *(NOT yet Pre-production ready or Production ready).*  
+> All 18 backend/security/multilingual tests pass, full-repo `npm run lint` (`0` errors), `npx tsc --noEmit`, and `vite build` pass, and live API/cookie endpoints are verified. Live interactive Chrome/Edge microphone & UI playback walkthrough remains **Implemented but manually unverified**, and consented natural-speech field benchmarks have not yet been executed on real human recordings.
 
-### Frontend Deployment (Vercel)
-1. In Vercel, import the repository and specify the **Root Directory** as `AI-Health-Chatbot-n8n-main`.
-2. Framework Preset: **Vite**.
-3. Build Command: `npm run build`.
-4. Output Directory: `dist`.
-5. Add Environment Variable:
-   ```env
-   VITE_API_BASE_URL=https://aihealthsolution-leadsphere-production.up.railway.app/api
-   ```
-6. Deploy and assign your custom domain.
+| Area | Status | Evidence & Notes |
+| --- | --- | --- |
+| Backend API & Voice Processing (`process-turn`, `summarize`, `verify-transcript`, `format-transcript`) | **Implemented and tested** | Verified via `unittest` + live Groq/Edge-TTS calls |
+| Multilingual Emergency Screening & `112`/`108` Override | **Implemented and tested** | EN/HI/MR emergency tests pass in `test_awaaz_flow.py` |
+| Clarification Cap (max 4 questions) & `age` Extraction | **Implemented and tested** | Covered by `test_clarification_question_cap_and_age_extraction` |
+| `HttpOnly` Cookie + CSRF Auth, Legacy Migration, Consent & Security Headers | **Implemented and tested** | Verified via `unittest` + live HTTP cookie/CSRF smoke test |
+| Category Rate Limiting (Redis + Dev Fallback) & Trusted Proxy Isolation | **Implemented and tested** | Quota limits, failed-request counting, Redis fallback & spoof protection tested |
+| Speech Pipeline (`GroqWhisperSTTProvider`, Silence Trim, Urdu Rescue, `EdgeNeuralTTS`) | **Implemented and tested** | Synthetic TTS→STT→LLM→TTS round trips + 8-clip preliminary benchmark |
+| Natural-Speech Evaluation Framework (`natural_speech_eval.py`) | **Implemented and tested** | Consent/external-upload guards + script-aware Hinglish scoring verified; awaiting consented human recordings |
+| Onboarding, Summary Review/Edit/Read-Aloud, Live Mic & Record UI | **Implemented but manually unverified** | `npm run lint` (`0` errors), `tsc` & `vite build` pass; live Chrome/Edge mic/playback QA pending |
+| Browser `Web Speech API` Fallback & Wispr-Style Clean Toggle | **Simulated** | Separate local fallback / deterministic clean demo toggle (honestly labeled) |
+| Official Wispr Flow SDK/API, VEXYL-STT & Svara-TTS Containers | **External integration pending** | Provider adapters exist; `WISPR_FLOW_API_KEY` absent and VEXYL/Svara offline locally |
+| Optional Clinic Coordination & Receptionist Workflows (Steps 10–11) | **Not implemented** | Isolated and excluded from active routes until explicitly approved |
 
----
+### Production Deployment Checklist
 
-## Clinical Safety & Disclaimer
-
-SevaSetu AI provides supportive clinical guidance, automated welfare scheme matching, and first-aid instructions compiled from verified medical literature. It is **not** a replacement for qualified clinical diagnosis, emergency trauma care, or inpatient hospital treatment.
-
-**In life-threatening situations** (such as chest pain, acute respiratory distress, severe trauma, or loss of consciousness), users must immediately call the National Emergency Ambulance Service at **108** or report to the nearest emergency medical department.
-
----
-
-## License
-
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for complete details.
+- Provision managed PostgreSQL (`DATABASE_URL`) and set `ENVIRONMENT=production`, `DEBUG=False`, strong `SECRET_KEY`, and explicit HTTPS `ALLOWED_ORIGINS` (startup fails cleanly if missing).
+- Set `COOKIE_SECURE=true` (and `COOKIE_SAMESITE=none` if frontend & backend are deployed on separate origins).
+- Provision managed Redis (`REDIS_URL`) for multi-worker shared rate limiting and set `TRUSTED_PROXY_IPS` cleanly for your load balancer/reverse proxy.
+- Build frontend with explicit `VITE_API_BASE_URL=https://<api-domain>/api` (builds without it surface a clear configuration error and refuse legacy fallbacks).
+- Complete live Chrome/Edge microphone QA and run the consented natural-speech evaluation & clinical safety audit before opening to real patients.

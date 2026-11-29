@@ -1,0 +1,292 @@
+{
+  "summary": {
+    "raw_groq_baseline": {
+      "clips": 8,
+      "avg_wer": 0.4949,
+      "avg_cer": 0.3379,
+      "avg_latency_ms": 1938.0,
+      "urdu_leaks": 0,
+      "lang_accuracy": null
+    },
+    "awaaz_auto_detect": {
+      "clips": 8,
+      "avg_wer": 0.3978,
+      "avg_cer": 0.2708,
+      "avg_latency_ms": 2912.1,
+      "urdu_leaks": 0,
+      "lang_accuracy": 1.0
+    },
+    "awaaz_hint_locked": {
+      "clips": 8,
+      "avg_wer": 0.3806,
+      "avg_cer": 0.2985,
+      "avg_latency_ms": 2794.8,
+      "urdu_leaks": 0,
+      "lang_accuracy": 1.0
+    }
+  },
+  "details": {
+    "raw_groq_baseline": [
+      {
+        "id": "hi_01",
+        "expected_lang": "hi",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 0.2,
+        "cer": 0.0625,
+        "latency_ms": 395.8,
+        "transcript": "मुझे दो दिन से बुखार और सिरदर्ध हो रहा है।"
+      },
+      {
+        "id": "hi_02",
+        "expected_lang": "hi",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 0.1667,
+        "cer": 0.0526,
+        "latency_ms": 305.3,
+        "transcript": "मेरी माताजी को कल रात से खासी और गले में दर्द है।"
+      },
+      {
+        "id": "hg_01",
+        "expected_lang": "hi",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 1.0,
+        "cer": 1.0,
+        "latency_ms": 3413.8,
+        "transcript": "मुझे कल से हाई फीवर और वीकनिस लग रही है।"
+      },
+      {
+        "id": "hg_02",
+        "expected_lang": "hi",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 1.0,
+        "cer": 1.0,
+        "latency_ms": 3455.3,
+        "transcript": "मेरे बेटे को सुबाह से कॉफ है और दोलो टाबलेट दी है।"
+      },
+      {
+        "id": "mr_01",
+        "expected_lang": "mr",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 0.7143,
+        "cer": 0.2667,
+        "latency_ms": 3332.7,
+        "transcript": "मला कालपासुन ताप आनी अंदधुखी होता है।"
+      },
+      {
+        "id": "mr_02",
+        "expected_lang": "mr",
+        "raw_whisper_lang": "hindi",
+        "urdu_leaked": false,
+        "wer": 0.7778,
+        "cer": 0.1818,
+        "latency_ms": 408.0,
+        "transcript": "माझा आईला दोन दिवसान पासून खोकला आने ठकवा जानवत आहे।"
+      },
+      {
+        "id": "en_01",
+        "expected_lang": "en",
+        "raw_whisper_lang": "english",
+        "urdu_leaked": false,
+        "wer": 0.0,
+        "cer": 0.0,
+        "latency_ms": 3673.0,
+        "transcript": "I have had a mild fever and body ache since yesterday evening."
+      },
+      {
+        "id": "en_02",
+        "expected_lang": "en",
+        "raw_whisper_lang": "english",
+        "urdu_leaked": false,
+        "wer": 0.1,
+        "cer": 0.14,
+        "latency_ms": 519.9,
+        "transcript": "My grandfather is 70 years old and has dizziness today."
+      }
+    ],
+    "awaaz_auto_detect": [
+      {
+        "id": "hi_01",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.2,
+        "cer": 0.0625,
+        "latency_ms": 704.6,
+        "transcript": "मुझे दो दिन से बुखार और सिरदर्ध हो रहा है।"
+      },
+      {
+        "id": "hi_02",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.1667,
+        "cer": 0.0526,
+        "latency_ms": 3375.1,
+        "transcript": "मेरी माताजी को कल रात से खासी और गले में दर्द है।"
+      },
+      {
+        "id": "hg_01",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.7,
+        "cer": 0.575,
+        "latency_ms": 3441.3,
+        "transcript": "मुझे कल से high fever और weakness लग रही है।"
+      },
+      {
+        "id": "hg_02",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 1.0,
+        "cer": 1.0,
+        "latency_ms": 3442.1,
+        "transcript": "मेरे बेटे को सुबाह से कॉफ है और डोलो टाबलेट दी है।"
+      },
+      {
+        "id": "mr_01",
+        "expected_lang": "mr",
+        "detected_lang": "mr",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.5714,
+        "cer": 0.2,
+        "latency_ms": 3345.7,
+        "transcript": "मला कालपासून ताप आने अंददुखी होता है।"
+      },
+      {
+        "id": "mr_02",
+        "expected_lang": "mr",
+        "detected_lang": "mr",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.4444,
+        "cer": 0.1364,
+        "latency_ms": 3449.1,
+        "transcript": "माझा आईला दोन दिवसांपासून खोकला आने ठकवा जानवत आहे."
+      },
+      {
+        "id": "en_01",
+        "expected_lang": "en",
+        "detected_lang": "en",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.0,
+        "cer": 0.0,
+        "latency_ms": 4509.9,
+        "transcript": "I have had a mild fever and body ache since yesterday evening."
+      },
+      {
+        "id": "en_02",
+        "expected_lang": "en",
+        "detected_lang": "en",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.1,
+        "cer": 0.14,
+        "latency_ms": 1028.9,
+        "transcript": "My grandfather is 70 years old and has dizziness today."
+      }
+    ],
+    "awaaz_hint_locked": [
+      {
+        "id": "hi_01",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.1,
+        "cer": 0.0312,
+        "latency_ms": 344.4,
+        "transcript": "मुझे दो दिन से बुखार और सिरदर्द हो रहा है।"
+      },
+      {
+        "id": "hi_02",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.0833,
+        "cer": 0.0263,
+        "latency_ms": 3480.5,
+        "transcript": "मेरी माताजी को कल रात से खांसी और गले में दर्द है।"
+      },
+      {
+        "id": "hg_01",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 1.0,
+        "cer": 1.0,
+        "latency_ms": 3449.8,
+        "transcript": "मुझे कल से हाई फीवर और वीकनेस लग रही है।"
+      },
+      {
+        "id": "hg_02",
+        "expected_lang": "hi",
+        "detected_lang": "hi",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 1.0,
+        "cer": 1.0,
+        "latency_ms": 3415.7,
+        "transcript": "मेरे बेटे को सुबह से कॉफ है और डोलो टैबलेट दी है।"
+      },
+      {
+        "id": "mr_01",
+        "expected_lang": "mr",
+        "detected_lang": "mr",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.4286,
+        "cer": 0.1,
+        "latency_ms": 3370.6,
+        "transcript": "मला कालपासून ताप आणि अंददुखी होता है."
+      },
+      {
+        "id": "mr_02",
+        "expected_lang": "mr",
+        "detected_lang": "mr",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.3333,
+        "cer": 0.0909,
+        "latency_ms": 3387.5,
+        "transcript": "माझा आईला दोन दिवसांपासून खोकला आणि ठकवा जानवत आहे."
+      },
+      {
+        "id": "en_01",
+        "expected_lang": "en",
+        "detected_lang": "en",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.0,
+        "cer": 0.0,
+        "latency_ms": 4542.7,
+        "transcript": "I have had a mild fever and body ache since yesterday evening."
+      },
+      {
+        "id": "en_02",
+        "expected_lang": "en",
+        "detected_lang": "en",
+        "lang_correct": true,
+        "urdu_leaked": false,
+        "wer": 0.1,
+        "cer": 0.14,
+        "latency_ms": 367.1,
+        "transcript": "My grandfather is 70 years old and has dizziness today."
+      }
+    ]
+  }
+}

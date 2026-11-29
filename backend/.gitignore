@@ -7,7 +7,6 @@
 # ---------------------------------------------------------------------
 test_*.py
 *_test.py
-tests/
 __tests__/
 .pytest_cache/
 .coverage
@@ -17,6 +16,19 @@ coverage.xml
 *,cover
 .hypothesis/
 .cache/
+
+# Track backend Awaaz test suite & reproducible benchmark documentation
+!tests/
+!tests/*.py
+!tests/benchmark_results.json
+!tests/natural_speech_manifest.example.json
+tests/recordings/
+tests/natural_speech_results.json
+*.wav
+*.mp3
+*.webm
+*.ogg
+*.m4a
 
 # ---------------------------------------------------------------------
 # 2. Seed Data & Seeding Scripts

@@ -32,6 +32,8 @@ def _create_resilient_engine():
             print(f"[DB] Connected to primary database successfully.")
             return test_engine
         except Exception as e:
+            if settings.is_production:
+                raise RuntimeError(f"Primary production database connection failed: {e}") from e
             print(f"⚠️ Primary DB unreachable ({e}). Switching to resilient local SQLite database.")
 
     # Local SQLite fallback stored inside backend/

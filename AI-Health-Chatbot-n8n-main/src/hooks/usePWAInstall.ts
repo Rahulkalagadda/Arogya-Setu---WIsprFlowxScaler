@@ -1,13 +1,18 @@
 import { useState, useEffect } from "react";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
 export const usePWAInstall = () => {
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
-    const handleBeforeInstall = (e: any) => {
+    const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setInstallPrompt(e);
+      setInstallPrompt(e as BeforeInstallPromptEvent);
       window.localStorage.setItem("pwa_ready", "true");
     };
 
@@ -23,10 +28,10 @@ export const usePWAInstall = () => {
 
   const handleInstall = async () => {
     if (!installPrompt) return;
-    
-    installPrompt.prompt();
+
+    await installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
-    
+
     if (outcome === "accepted") {
       setInstallPrompt(null);
       setIsInstalled(true);

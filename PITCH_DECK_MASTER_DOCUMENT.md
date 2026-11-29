@@ -1,3 +1,5 @@
+> **[LEGACY ARCHIVE NOTICE]** This document describes the earlier multi-module *SevaSetu AI* concept (ABHA, OCR, schemes, wearable vitals, appointments) prior to the **SevaSetu Awaaz** hackathon redesign. Those unrelated modules have been removed/isolated; see [`README.md`](README.md) for the active SevaSetu Awaaz implementation and honest status matrix.
+
 # SevaSetu AI (सेवासेतु) — Pitch Deck Master Reference Document
 ### *The Unified Health Access & Longitudinal Intelligence Operating System for Bharat*
 
