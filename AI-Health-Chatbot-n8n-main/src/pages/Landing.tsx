@@ -45,15 +45,34 @@ import {
   CheckCheck
 } from "lucide-react";
 import { usePWAInstall } from "../hooks/usePWAInstall";
+import { useConversationalVoice } from "../hooks/useConversationalVoice";
+import { ConversationalModal } from "../components/ConversationalModal";
 
 const Landing: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
   const [activeBentoTab, setActiveBentoTab] = useState<"consult" | "scan" | "schemes">("consult");
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const [voiceLanguage, setVoiceLanguage] = useState<string>("auto");
   const { language, setLanguage, t } = useLanguage();
   const { user } = useAuth();
   const { installPrompt, isInstalled, handleInstall } = usePWAInstall();
+
+  const conversationalVoice = useConversationalVoice({
+    language: voiceLanguage,
+    userId: user?.id || "guest_patient",
+  });
+
+  const handleStartVoiceAI = () => {
+    setIsVoiceModalOpen(true);
+    void conversationalVoice.startConversation(voiceLanguage, true);
+  };
+
+  const handleCloseVoiceAI = () => {
+    conversationalVoice.stopConversation();
+    setIsVoiceModalOpen(false);
+  };
 
   useEffect(() => {
     document.title = "SevaSetu AI | Healthcare Simplified for Bharat";
@@ -233,15 +252,24 @@ const Landing: React.FC = () => {
               Empowering 800M+ citizens across rural India with conversational symptom analysis, instant government scheme eligibility, and multimodal report scanning in regional languages.
             </p>
             
-            <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
-              <Link to="/chat" className="flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-blue-200 active:scale-95 transition-all group">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3.5 pt-2">
+              <button
+                type="button"
+                onClick={handleStartVoiceAI}
+                className="flex items-center justify-center gap-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-700 hover:to-teal-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-emerald-200/80 active:scale-95 transition-all group ring-2 ring-emerald-400/30 cursor-pointer"
+              >
+                <Mic className="w-4 h-4 animate-pulse" />
+                <span>Start Voice AI</span>
+                <Sparkles className="w-4 h-4 text-emerald-200 group-hover:rotate-12 transition-transform" />
+              </button>
+              <Link to="/chat" className="flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-blue-200 active:scale-95 transition-all group">
                 <MessageSquare className="w-4 h-4" />
                 <span>{user ? "Go to Consultation" : "Talk to Seva AI"}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Link>
-              <Link to="/schemes" className="flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 hover:border-blue-500 hover:text-blue-600 px-7 py-3.5 rounded-2xl font-bold text-sm shadow-sm transition-all active:scale-95">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span>Scheme Wizard</span>
+              <Link to="/receptionist" className="flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 hover:border-teal-500 hover:text-teal-700 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-sm transition-all active:scale-95">
+                <Building2 className="w-4 h-4 text-teal-600" />
+                <span>Clinic Desk</span>
               </Link>
             </div>
             
@@ -1074,6 +1102,43 @@ const Landing: React.FC = () => {
         </div>
       </footer>
 
+      <ConversationalModal
+        isOpen={isVoiceModalOpen}
+        onClose={handleCloseVoiceAI}
+        status={conversationalVoice.status}
+        transcript={conversationalVoice.transcript}
+        audioLevel={conversationalVoice.audioLevel}
+        engine={conversationalVoice.engine}
+        ttsEngine={conversationalVoice.ttsEngine}
+        language={voiceLanguage}
+        detectedLanguage={conversationalVoice.detectedLanguage}
+        lastLatencyMs={conversationalVoice.lastLatencyMs}
+        isMuted={conversationalVoice.isMuted}
+        voicePreference={conversationalVoice.voicePreference}
+        onVoicePreferenceChange={conversationalVoice.setVoicePreference}
+        onToggleMute={conversationalVoice.toggleMute}
+        onReplayTurn={(text, lang) => conversationalVoice.speakResponse(text, lang)}
+        onSendQuickPrompt={(text, lang) => conversationalVoice.submitTextPrompt(text, lang)}
+        onConfirmClinicSummary={conversationalVoice.confirmAndSendToClinic}
+        onRefreshHandoff={conversationalVoice.refreshClinicHandoff}
+        turns={conversationalVoice.turns}
+        micError={conversationalVoice.micError}
+        silenceHint={conversationalVoice.silenceHint}
+        isEmergency={conversationalVoice.isEmergency}
+        emergencyFacility={conversationalVoice.emergencyFacility}
+        intakeSummary={conversationalVoice.intakeSummary}
+        clinicHandoff={conversationalVoice.clinicHandoff}
+        isProcessingLocked={conversationalVoice.isProcessingLocked}
+        onLanguageChange={(nextLang) => {
+          setVoiceLanguage(nextLang);
+          if (conversationalVoice.isSessionActive) {
+            conversationalVoice.updateLanguageMidSession(nextLang);
+          }
+        }}
+        onBargeIn={conversationalVoice.bargeIn}
+        onTriggerFinish={conversationalVoice.triggerFinishSpeech}
+        onRetryMic={() => conversationalVoice.startConversation(voiceLanguage, false)}
+      />
     </div>
   );
 };

@@ -38,6 +38,9 @@ import OfflineFirstAid from "./pages/OfflineFirstAid";
 import Dashboard from "./pages/Dashboard";
 import Vitals from "./pages/Vitals";
 import HealthVault from "./pages/HealthVault";
+import BloodBankFinder from "./pages/BloodBankFinder";
+import VoiceAwaaz from "./pages/VoiceAwaaz";
+import ReceptionistDesk from "./pages/ReceptionistDesk";
 import NotFound from "./pages/NotFound";
 import MainLayout from "./components/MainLayout";
 
@@ -55,8 +58,11 @@ const App = () => (
                 <Sonner />
                 <BrowserRouter>
                   <Routes>
-                    {/* Public Landing & Emergency Pages */}
+                    {/* Public Landing, Voice AI (No Login), Receptionist Desk & Emergency Pages */}
                     <Route path="/" element={<Landing />} />
+                    <Route path="/voice" element={<VoiceAwaaz />} />
+                    <Route path="/awaaz" element={<VoiceAwaaz />} />
+                    <Route path="/receptionist" element={<ReceptionistDesk />} />
                     <Route path="/offline-first-aid" element={<OfflineFirstAid />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/signup" element={<Signup />} />
@@ -81,6 +87,7 @@ const App = () => (
                     <Route path="/health-content/maternal-care" element={<ProtectedRoute><MainLayout><MaternalCare /></MainLayout></ProtectedRoute>} />
                     
                     {/* Additional Resources */}
+                    <Route path="/blood-accessibility" element={<ProtectedRoute><MainLayout><BloodBankFinder /></MainLayout></ProtectedRoute>} />
                     <Route path="/health-calendar" element={<ProtectedRoute><MainLayout><HealthCalendar /></MainLayout></ProtectedRoute>} />
                     <Route path="/health-directory" element={<ProtectedRoute><MainLayout><HealthDirectory /></MainLayout></ProtectedRoute>} />
                     <Route path="/helplines" element={<ProtectedRoute><MainLayout><Helplines /></MainLayout></ProtectedRoute>} />
@@ -93,6 +100,8 @@ const App = () => (
                     <Route path="/notifications" element={<ProtectedRoute><MainLayout><Notifications /></MainLayout></ProtectedRoute>} />
                     
                     {/* Route Aliases / Redirects to Prevent 404s */}
+                    <Route path="/blood-bank" element={<Navigate to="/blood-accessibility" replace />} />
+                    <Route path="/blood" element={<Navigate to="/blood-accessibility" replace />} />
                     <Route path="/directory" element={<Navigate to="/health-directory" replace />} />
                     <Route path="/help" element={<Navigate to="/helplines" replace />} />
                     <Route path="/settings" element={<Navigate to="/profile" replace />} />

@@ -1081,6 +1081,14 @@ export const Dashboard: React.FC = () => {
                 <ShieldCheck className="w-4 h-4 text-rose-600" />
                 Offline First-Aid Pocketbook (CPR, Snakebite, Burns)
               </Link>
+
+              <Link 
+                to="/blood-accessibility" 
+                className="w-full py-2.5 px-3 bg-red-600 text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 hover:bg-red-700 transition-colors shadow-xs"
+              >
+                <Droplet className="w-4 h-4 fill-current text-white" />
+                Find Blood Banks & Live Stock ({user?.blood_group || "O+"})
+              </Link>
             </div>
 
 

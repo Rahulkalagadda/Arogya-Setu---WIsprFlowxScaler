@@ -129,12 +129,15 @@ bun.lockb
 tsconfig.tsbuildinfo
 
 # ---------------------------------------------------------------------
-# 8. Local Databases & Logs
+# 8. Local Databases, Models & Logs
 # ---------------------------------------------------------------------
 *.sqlite
 *.sqlite3
 *.db
 *.log
+*.onnx
+*.bin
+backend/models/
 
 # ---------------------------------------------------------------------
 # 9. IDE, OS & System Junk

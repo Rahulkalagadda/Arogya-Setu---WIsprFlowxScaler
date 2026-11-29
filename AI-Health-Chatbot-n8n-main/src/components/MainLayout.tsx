@@ -31,7 +31,8 @@ import {
   Globe,
   LogOut,
   DownloadCloud,
-  WifiOff
+  WifiOff,
+  Droplet
 } from "lucide-react";
 
 import { usePWAInstall } from "../hooks/usePWAInstall";
@@ -121,6 +122,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
     { name: "Vitals", path: "/vitals", icon: Activity },
     { name: t("nav.chat") || "Consult AI", path: "/chat", icon: MessageSquare },
     { name: "Health Vault", path: "/vault", icon: FileText },
+    { name: "Blood Bank & SOS", path: "/blood-accessibility", icon: Droplet },
     { name: t("nav.schemes") || "Govt Schemes", path: "/schemes", icon: ShieldCheck },
     { name: t("nav.appointments") || "Appointments", path: "/appointment", icon: Calendar },
     { name: t("nav.healthhub") || "Health Hub", path: "/health-hub", icon: HeartPulse },
@@ -258,6 +260,16 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             >
               <WifiOff className="w-3.5 h-3.5 text-red-500" />
               <span className="hidden md:inline">Offline Aid</span>
+            </Link>
+
+            {/* Global 1-Click Conversational AI Button */}
+            <Link
+              to="/voice"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-500/20 active:scale-95 ring-2 ring-emerald-400/20"
+              title="Start Voice AI (SevaSetu Awaaz)"
+            >
+              <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+              <span className="hidden sm:inline">Start Voice AI</span>
             </Link>
 
             {/* Notifications Bell */}

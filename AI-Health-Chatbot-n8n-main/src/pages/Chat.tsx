@@ -34,13 +34,16 @@ import {
   BookmarkPlus,
   FileText,
   MapPin,
-  Navigation
+  Navigation,
+  Radio
 } from "lucide-react";
 import { useLanguage } from "../contexts/LanguageContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useNotifications } from "../contexts/NotificationContext";
 import { useHealthData } from "../contexts/HealthDataContext";
 import { useVoice } from "../hooks/useVoice";
+import { useConversationalVoice } from "../hooks/useConversationalVoice";
+import { ConversationalModal } from "../components/ConversationalModal";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -353,7 +356,9 @@ const Chat: React.FC = () => {
 
   const handleSendMessage = async (
     textOverride?: string,
-    locationDataOverride?: { lat?: number; lon?: number; district?: string }
+    locationDataOverride?: { lat?: number; lon?: number; district?: string },
+    isVoiceOverride?: boolean,
+    languageOverride?: string
   ) => {
     const textToSend = textOverride || message;
     if (!textToSend.trim() || isLoading) return;
@@ -370,6 +375,26 @@ const Chat: React.FC = () => {
     setTranscript(""); 
     setIsLoading(true);
 
+    const isVoice = isVoiceOverride !== undefined ? isVoiceOverride : isVoiceMode;
+    const activeLangCode = languageOverride || language;
+    const langNameMap: Record<string, string> = {
+      auto: "Auto",
+      en: "English",
+      hi: "Hindi",
+      mr: "Marathi",
+      te: "Telugu",
+      ta: "Tamil",
+      bn: "Bengali",
+      gu: "Gujarati",
+      kn: "Kannada",
+      ml: "Malayalam",
+      pa: "Punjabi",
+      ur: "Urdu",
+      or: "Odia",
+      as: "Assamese"
+    };
+    const resolvedLanguage = langNameMap[activeLangCode] || "English";
+
     try {
       let locData = locationDataOverride;
       if (!locData) {
@@ -383,9 +408,10 @@ const Chat: React.FC = () => {
       const response = await chatService.sendMessage(
         textToSend, 
         effectiveUserId, 
-        language === 'en' ? 'English' : language === 'hi' ? 'Hindi' : language === 'te' ? 'Telugu' : 'Odia',
+        resolvedLanguage,
         activeSessionId || undefined,
-        locData
+        locData,
+        isVoice
       );
       
       const aiText = response.response || response.answer || response.text || "I understand. How else can I help?";
@@ -421,24 +447,59 @@ const Chat: React.FC = () => {
         });
       }
 
-      // If backend created/assigned an episode_id, sync active session
+      // Refresh sidebar sessions asynchronously without delaying spoken TTS return
       if (response.episode_id && response.episode_id !== activeSessionId) {
         setActiveSessionId(response.episode_id);
-        loadSessions(response.episode_id);
+        void loadSessions(response.episode_id);
       } else {
-        loadSessions();
+        void loadSessions();
       }
 
-      // AUTO-SPEAK if user sent via voice
-      if (isVoiceMode) {
+      // Auto-speak only when outside hands-free ConversationalModal (which speaks via speakResponse)
+      if (isVoiceMode && !isConversationalModalOpen) {
         speak(aiText);
       }
+      return aiText;
     } catch (err) {
       toast.error("AI service temporarily unavailable. Please verify backend is running.");
+      return null;
     } finally {
       setIsLoading(false);
     }
   };
+
+  // =========================================================================
+  // 🎙️ SEVASATU AWAAZ VOICE CONTROLLER (Strict Active-Session Isolation)
+  // =========================================================================
+  const [isConversationalModalOpen, setIsConversationalModalOpen] = useState(false);
+  const [conversationalLanguage, setConversationalLanguage] = useState<string>('auto');
+
+  const conversationalVoice = useConversationalVoice({
+    language: conversationalLanguage,
+    userId: effectiveUserId,
+  });
+
+  const handleOpenConversationalMode = () => {
+    stopSpeaking();
+    setIsConversationalModalOpen(true);
+    void conversationalVoice.startConversation(conversationalLanguage, true);
+  };
+
+  const handleCloseConversationalMode = () => {
+    conversationalVoice.stopConversation();
+    setIsConversationalModalOpen(false);
+    void loadSessions();
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("conversational") === "true") {
+      const timer = setTimeout(() => {
+        handleOpenConversationalMode();
+      }, 400);
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   const handleConfirmMemory = async (pendingMemory: PendingMemory, messageId: string) => {
     try {
@@ -803,6 +864,17 @@ const Chat: React.FC = () => {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
+              onClick={handleOpenConversationalMode}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 hover:from-emerald-700 hover:to-teal-700 active:scale-95 ring-2 ring-emerald-400/20"
+              title="Open Hands-free Conversational AI Mode (बातचीत मोड)"
+            >
+              <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
+              <span className="hidden sm:inline">Conversational AI</span>
+              <span className="sm:hidden">Voice AI</span>
+              <Sparkles className="w-3 h-3 text-emerald-200" />
+            </button>
+
+            <button
               onClick={handleNewChat}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
             >
@@ -815,6 +887,38 @@ const Chat: React.FC = () => {
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 CustomScrollbar min-h-0" id="chat-messages">
           <div className="max-w-4xl mx-auto space-y-6">
+            {/* Conversational-First Hero Launch Card (shown at start of consultation) */}
+            {messages.length <= 1 && !activeSessionObj && (
+              <div className="p-5 sm:p-6 bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 rounded-3xl border border-emerald-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-white animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
+                    <Radio className="w-6 h-6 text-white animate-pulse" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        Bharat Voice First AI
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-semibold">13 Indian Languages • Low-Latency</span>
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-white">
+                      Speak naturally in any Indian language — हिन्दी, मराठी, తెలుగు, தமிழ், বাংলা &amp; more
+                    </h3>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      Auto-detects your Indian language in real time and replies with warm natural Indian voices.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleOpenConversationalMode}
+                  className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span>Start Voice AI</span>
+                </button>
+              </div>
+            )}
+
             {/* Active Consultation Meta Card (Shows when viewing a saved previous chat) */}
             {activeSessionObj && (
               <div className="p-4 bg-gradient-to-r from-blue-50/90 via-indigo-50/60 to-slate-50 border border-blue-200/80 rounded-2xl shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2">
@@ -1273,6 +1377,14 @@ const Chat: React.FC = () => {
 
             <div className="flex items-end gap-3 bg-white p-2 rounded-[28px] shadow-2xl shadow-slate-200 border border-slate-200 focus-within:border-blue-500/50 transition-all group overflow-hidden">
               <button 
+                onClick={handleOpenConversationalMode}
+                className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all active:scale-90 shadow-inner bg-gradient-to-br from-emerald-500/10 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/20 text-emerald-600 border border-emerald-500/30"
+                title="Start Hands-Free Conversational AI Mode (बातचीत शुरू करें)"
+              >
+                <Radio className="w-5 h-5 animate-pulse text-emerald-600" />
+              </button>
+
+              <button 
                 onClick={() => {
                   stopSpeaking();
                   startListening();
@@ -1445,6 +1557,45 @@ const Chat: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* 🎙️ Fullscreen / Floating Conversational First HUD */}
+      <ConversationalModal
+        isOpen={isConversationalModalOpen}
+        onClose={handleCloseConversationalMode}
+        status={conversationalVoice.status}
+        transcript={conversationalVoice.transcript}
+        audioLevel={conversationalVoice.audioLevel}
+        engine={conversationalVoice.engine}
+        ttsEngine={conversationalVoice.ttsEngine}
+        language={conversationalLanguage}
+        detectedLanguage={conversationalVoice.detectedLanguage}
+        lastLatencyMs={conversationalVoice.lastLatencyMs}
+        isMuted={conversationalVoice.isMuted}
+        voicePreference={conversationalVoice.voicePreference}
+        onVoicePreferenceChange={conversationalVoice.setVoicePreference}
+        onToggleMute={conversationalVoice.toggleMute}
+        onReplayTurn={(text, lang) => conversationalVoice.speakResponse(text, lang)}
+        onSendQuickPrompt={(text, lang) => conversationalVoice.submitTextPrompt(text, lang)}
+        onConfirmClinicSummary={conversationalVoice.confirmAndSendToClinic}
+        onRefreshHandoff={conversationalVoice.refreshClinicHandoff}
+        turns={conversationalVoice.turns}
+        micError={conversationalVoice.micError}
+        silenceHint={conversationalVoice.silenceHint}
+        isEmergency={conversationalVoice.isEmergency}
+        emergencyFacility={conversationalVoice.emergencyFacility}
+        intakeSummary={conversationalVoice.intakeSummary}
+        clinicHandoff={conversationalVoice.clinicHandoff}
+        isProcessingLocked={conversationalVoice.isProcessingLocked}
+        onLanguageChange={(lang) => {
+          setConversationalLanguage(lang);
+          if (conversationalVoice.isSessionActive) {
+            conversationalVoice.updateLanguageMidSession(lang);
+          }
+        }}
+        onBargeIn={conversationalVoice.bargeIn}
+        onTriggerFinish={conversationalVoice.triggerFinishSpeech}
+        onRetryMic={() => conversationalVoice.startConversation(conversationalLanguage, false)}
+      />
 
       <style>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }

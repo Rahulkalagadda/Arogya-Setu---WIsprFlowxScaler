@@ -59,9 +59,21 @@ class Settings(BaseSettings):
 
     # Redis Cache Config (Railway Redis or local fallback)
     REDIS_URL: Optional[str] = None
+
+    # Indic AI Speech & Conversational Config (VEXYL-STT & Svara-TTS)
+    VEXYL_STT_WS_URL: str = "ws://localhost:8002/ws"
+    VEXYL_STT_REST_URL: str = "http://localhost:8002"
+    SVARA_TTS_URL: Optional[str] = "http://localhost:8001/tts"
+    VOICE_ENABLE_INDIC_AI: bool = True
+    VOICE_FALLBACK_TO_GROQ: bool = True
+    HF_TOKEN: Optional[str] = None
     
     class Config:
-        env_file = ".env"
+        env_file = (
+            os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), ".env"),
+            "backend/.env",
+            ".env",
+        )
         extra = "allow" # Handle additional env variables
 
 @lru_cache()

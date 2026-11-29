@@ -10,6 +10,7 @@ export const useVoice = (language: string = 'en-IN') => {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     // Chrome loads Google voices asynchronously. This event ensures they are available
@@ -113,9 +114,11 @@ export const useVoice = (language: string = 'en-IN') => {
         const transToast = toast.loading("Transcribing with Groq Whisper AI...");
 
         try {
-          // Extract language code prefix ('hi', 'or', 'en')
-          const langCode = language.split('-')[0] || 'en';
-          const text = await voiceService.transcribeAudio(audioBlob, langCode);
+          // Use 'auto' when app UI defaults to English so Indic speech is preserved verbatim
+          const baseCode = language.split('-')[0] || 'auto';
+          const langCode = baseCode === 'en' ? 'auto' : baseCode;
+          const res = await voiceService.transcribeAudio(audioBlob, langCode);
+          const text = typeof res === 'string' ? res : res?.text || "";
 
           toast.dismiss(transToast);
           if (text && text.trim()) {
@@ -186,58 +189,100 @@ export const useVoice = (language: string = 'en-IN') => {
     }
   }, [language]);
 
-  // Text-To-Speech (TTS)
-  const speak = useCallback((text: string) => {
-    if (!window.speechSynthesis) {
-      toast.error("Your browser doesn't support speech synthesis.");
-      return;
-    }
-
-    // Cancel any ongoing speech
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language;
-    utterance.rate = 1.0; 
-    utterance.pitch = 1.0; 
-
-    // Find best regional voice
-    const voices = window.speechSynthesis.getVoices();
-    const preferredKeywords = [
-      "Google Telugu",
-      "Google Hindi",
-      "Google English (India)",
-      "Telugu",
-      "Neural",
-      "Heera",
-      "Kalpana",
-      "Natural",
-      "synthesis.voice.hi-IN",
-      "synthesis.voice.te-IN"
-    ];
-
-    let selectedVoice = null;
-    for (const keyword of preferredKeywords) {
-      selectedVoice = voices.find(v => v.name.includes(keyword) || v.name.toLowerCase().includes(keyword.toLowerCase()));
-      if (selectedVoice) break;
-    }
-
-    if (!selectedVoice) {
-      selectedVoice = voices.find(v => v.lang.startsWith('te') || v.lang.startsWith('hi') || v.lang.startsWith('en-IN') || v.lang.startsWith('or'));
-    }
-
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
-    }
-
-    window.speechSynthesis.speak(utterance);
-  }, [language]);
-
   const stopSpeaking = useCallback(() => {
+    if (currentAudioRef.current) {
+      try {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.currentTime = 0;
+      } catch (e) {}
+      currentAudioRef.current = null;
+    }
     if (window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
   }, []);
+
+  // Text-To-Speech (TTS): Streamed Indian Neural Voices first, Indian Browser fallback
+  const speak = useCallback(async (text: string) => {
+    stopSpeaking();
+    const cleanText = text
+      .replace(/[*#`_~\[\]]/g, '')
+      .replace(/\([^)]*XXXX[^)]*\)/gi, '')
+      .replace(/https?:\/\/\S+/g, '')
+      .trim();
+    if (!cleanText) return;
+
+    const langCode = language.split('-')[0] || 'auto';
+    const streamUrl = voiceService.getStreamTtsUrl(cleanText, langCode, 'auto');
+    const audio = new Audio(streamUrl);
+    currentAudioRef.current = audio;
+
+    const runIndianBrowserFallback = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+      }
+      if (!window.speechSynthesis) {
+        toast.error("Your browser doesn't support speech synthesis.");
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = language.includes('-') ? language : `${langCode}-IN`;
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const baseLang = langCode.toLowerCase();
+      const selectedVoice =
+        voices.find(
+          (v) =>
+            v.lang.toLowerCase().includes('-in') &&
+            v.lang.toLowerCase().startsWith(baseLang)
+        ) ||
+        voices.find((v) => v.lang.toLowerCase().includes('-in')) ||
+        voices.find((v) =>
+          /india|indian|neerja|swara|prabhat|aarohi|shruti|heera|ravi/i.test(v.name)
+        );
+
+      if (selectedVoice) {
+        utterance.voice = selectedVoice;
+      }
+
+      window.speechSynthesis.speak(utterance);
+    };
+
+    audio.onended = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+      }
+    };
+
+    audio.onerror = async () => {
+      try {
+        const synthRes = await voiceService.synthesizeSpeech(cleanText, langCode, 'calm');
+        if (!synthRes.fallback && synthRes.audioUrl) {
+          const fallbackAudio = new Audio(synthRes.audioUrl);
+          currentAudioRef.current = fallbackAudio;
+          fallbackAudio.onended = () => {
+            URL.revokeObjectURL(synthRes.audioUrl!);
+            if (currentAudioRef.current === fallbackAudio) currentAudioRef.current = null;
+          };
+          fallbackAudio.onerror = runIndianBrowserFallback;
+          await fallbackAudio.play();
+          return;
+        }
+      } catch (e) {
+        console.warn('Backend TTS playback fallback to browser speech:', e);
+      }
+      runIndianBrowserFallback();
+    };
+
+    try {
+      await audio.play();
+    } catch (e) {
+      audio.onerror?.(new Event('error'));
+    }
+  }, [language, stopSpeaking]);
 
   return { isListening, isTranscribing, transcript, setTranscript, startListening, stopListening, speak, stopSpeaking };
 };

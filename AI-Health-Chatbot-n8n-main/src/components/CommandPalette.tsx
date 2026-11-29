@@ -1,17 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { 
-  Search, 
-  MessageSquare, 
-  FileText, 
-  ShieldCheck, 
-  PhoneCall, 
-  WifiOff, 
-  Languages, 
-  ArrowRight, 
-  X, 
-  Sparkles, 
-  Calendar 
+import {
+  Search,
+  MessageSquare,
+  FileText,
+  ShieldCheck,
+  PhoneCall,
+  WifiOff,
+  Languages,
+  ArrowRight,
+  X,
+  Sparkles,
+  Calendar,
+  Droplet
 } from "lucide-react";
 
 interface CommandItem {
@@ -35,6 +36,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const navigate = useNavigate();
 
   const commands: CommandItem[] = [
+    {
+      id: "voice_ai",
+      title: "Start Voice AI — SevaSetu Awaaz (No Login)",
+      category: "Actions",
+      icon: Sparkles,
+      action: () => { navigate("/voice"); onClose(); }
+    },
+    {
+      id: "receptionist",
+      title: "Clinic Receptionist Desk (Incoming Voice Summaries)",
+      category: "Navigation",
+      icon: Calendar,
+      action: () => { navigate("/receptionist"); onClose(); }
+    },
     {
       id: "chat",
       title: "Talk to Seva AI (Live Health Consultation)",
@@ -76,6 +91,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       category: "Emergency",
       icon: PhoneCall,
       action: () => { window.location.href = "tel:104"; onClose(); }
+    },
+    {
+      id: "blood_banks",
+      title: "Find Blood Banks & Live Inventory (eRaktKosh)",
+      category: "Emergency",
+      icon: Droplet,
+      action: () => { navigate("/blood-accessibility"); onClose(); }
+    },
+    {
+      id: "blood_compatibility",
+      title: "Check Blood Group Compatibility (ABO / RhD Matrix)",
+      category: "Actions",
+      icon: Droplet,
+      action: () => { navigate("/blood-accessibility"); onClose(); }
     },
     {
       id: "appointment",
@@ -135,8 +164,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-[500] flex items-start justify-center pt-20 px-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
-        onClick={(e) => e.stopPropagation()} 
+      <div
+        onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
       >
         {/* Search Header */}
@@ -171,9 +200,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   key={item.id}
                   onClick={item.action}
                   onMouseEnter={() => setSelectedIndex(index)}
-                  className={`w-full text-left px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${
-                    isSelected ? "bg-blue-50 text-blue-600" : "text-slate-700 hover:bg-slate-50"
-                  }`}
+                  className={`w-full text-left px-3.5 py-3 rounded-2xl flex items-center justify-between transition-all ${isSelected ? "bg-blue-50 text-blue-600" : "text-slate-700 hover:bg-slate-50"
+                    }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-xl ${isSelected ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-500"}`}>

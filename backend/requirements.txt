@@ -20,3 +20,6 @@ fastembed
 httpx
 alembic
 redis
+websockets
+edge-tts
+kokoro-onnx

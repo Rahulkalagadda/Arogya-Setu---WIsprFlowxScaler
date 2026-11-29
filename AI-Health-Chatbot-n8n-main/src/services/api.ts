@@ -16,7 +16,7 @@ export const getApiBaseUrl = (): string => {
   if (import.meta.env.PROD) {
     return "https://aihealthsolution-leadsphere-production.up.railway.app/api";
   }
-  return "http://localhost:8000/api";
+  return "http://127.0.0.1:8000/api";
 };
 
 export const API_BASE_URL = getApiBaseUrl();
@@ -27,10 +27,20 @@ export const chatService = {
     userId: string = "user_123", 
     language: string = "English", 
     episodeId?: string,
-    locationData?: { lat?: number; lon?: number; district?: string }
+    locationData?: { lat?: number; lon?: number; district?: string },
+    isVoiceMode?: boolean,
+    options?: { sessionId?: string; styleHint?: string }
   ) {
     try {
-      const payload: Record<string, any> = { user_id: userId, message, language, episode_id: episodeId };
+      const payload: Record<string, any> = { 
+        user_id: userId, 
+        message, 
+        language, 
+        episode_id: episodeId,
+        session_id: options?.sessionId || episodeId,
+        style_hint: options?.styleHint,
+        is_voice_mode: !!isVoiceMode
+      };
       if (locationData?.lat !== undefined && locationData?.lon !== undefined) {
         payload.lat = locationData.lat;
         payload.lon = locationData.lon;
@@ -509,7 +519,60 @@ export const authService = {
 };
 
 export const voiceService = {
-  async transcribeAudio(audioBlob: Blob, language: string = "en"): Promise<string> {
+  async getStatus(): Promise<{
+    indic_stt_online: boolean;
+    indic_tts_online: boolean;
+    groq_safety_net_active: boolean;
+    active_stt_engine: string;
+    active_tts_engine: string;
+  }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/voice/status`);
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch (e) {
+      console.warn("Could not fetch voice status:", e);
+    }
+    return {
+      indic_stt_online: false,
+      indic_tts_online: false,
+      groq_safety_net_active: true,
+      active_stt_engine: "groq_whisper",
+      active_tts_engine: "browser_speech_synthesis"
+    };
+  },
+
+  async wisprCleanDetailed(
+    text: string,
+    language: string = "auto"
+  ): Promise<{ cleaned: string; meaningful_words: number; style_hint?: string | null }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/voice/wispr-clean`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, language })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        return {
+          cleaned: data.cleaned || text,
+          meaningful_words: typeof data.meaningful_words === "number" ? data.meaningful_words : text.trim().split(/\s+/).length,
+          style_hint: data.style_hint || null
+        };
+      }
+    } catch (e) {
+      console.warn("Wispr clean request error, using raw:", e);
+    }
+    return { cleaned: text, meaningful_words: text.trim().split(/\s+/).length, style_hint: null };
+  },
+
+  async wisprClean(text: string, language: string = "en"): Promise<string> {
+    const res = await this.wisprCleanDetailed(text, language);
+    return res.cleaned;
+  },
+
+  async transcribeAudio(audioBlob: Blob, language: string = "en"): Promise<{ text: string; engine: string }> {
     const formData = new FormData();
     formData.append('file', audioBlob, 'speech.webm');
     formData.append('language', language);
@@ -525,7 +588,122 @@ export const voiceService = {
     }
 
     const data = await response.json();
-    return data.text || "";
+    return {
+      text: data.text || "",
+      engine: data.engine || "groq_whisper"
+    };
+  },
+
+  async synthesizeSpeech(
+    text: string,
+    language: string = "hi",
+    emotion: string = "calm",
+    voicePreference: string = "auto",
+    signal?: AbortSignal
+  ): Promise<{ audioUrl?: string; fallback: boolean; engine: string }> {
+    try {
+      const response = await fetch(`${API_BASE_URL}/voice/synthesize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, language, emotion, voice_preference: voicePreference }),
+        signal
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      if (response.ok && (contentType.includes("audio") || contentType.includes("octet-stream"))) {
+        const blob = await response.blob();
+        const audioUrl = URL.createObjectURL(blob);
+        return {
+          audioUrl,
+          fallback: false,
+          engine: response.headers.get("X-TTS-Engine") || "neural_indic_tts"
+        };
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") {
+        console.warn("Synthesize speech error, using fallback:", e);
+      }
+    }
+    return { fallback: true, engine: "browser_speech_synthesis" };
+  },
+
+  async sendClinicHandoff(payload: {
+    session_id: string;
+    user_id?: string;
+    patient_label: string;
+    patient_age?: string | null;
+    language: string;
+    chief_complaints: string;
+    duration?: string | null;
+    other_symptoms?: string | null;
+    medications_mentioned?: string | null;
+    verified_allergies?: string[];
+    session_history?: string[];
+    patient_summary: string;
+    receptionist_summary: string;
+    clinic_name?: string;
+    phone_number?: string;
+  }) {
+    const response = await fetch(`${API_BASE_URL}/voice/clinic-handoff`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error("Failed to send clinic summary");
+    return await response.json();
+  },
+
+  async getClinicQueue() {
+    try {
+      const response = await fetch(`${API_BASE_URL}/voice/clinic-queue`);
+      if (!response.ok) throw new Error("Failed to fetch clinic queue");
+      return await response.json();
+    } catch (e) {
+      return { status: "error", queue: [] };
+    }
+  },
+
+  async assignClinicSlot(
+    handoffId: string,
+    payload: { queue_token?: string; assigned_slot: string; clinic_name?: string; reminder_label?: string }
+  ) {
+    const response = await fetch(`${API_BASE_URL}/voice/clinic-queue/${encodeURIComponent(handoffId)}/assign-slot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error("Failed to assign clinic slot");
+    return await response.json();
+  },
+
+  async getClinicHandoff(handoffId: string) {
+    const response = await fetch(`${API_BASE_URL}/voice/clinic-handoff/${encodeURIComponent(handoffId)}`);
+    if (!response.ok) throw new Error("Failed to fetch clinic handoff");
+    return await response.json();
+  },
+
+  getStreamTtsUrl(
+    text: string,
+    language: string = "auto",
+    voicePreference: string = "auto"
+  ): string {
+    const params = new URLSearchParams({
+      text,
+      language: language || "auto",
+      voice_preference: voicePreference || "auto",
+    });
+    return `${API_BASE_URL}/voice/stream-tts?${params.toString()}`;
+  },
+
+  getStreamWebSocketUrl(language: string = "hi"): string {
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    let base = API_BASE_URL;
+    if (base.startsWith('http://') || base.startsWith('https://')) {
+      base = base.replace(/^https?:/, wsProto);
+    } else {
+      base = `${wsProto}//${window.location.host}${base}`;
+    }
+    return `${base}/voice/stream-stt?language=${encodeURIComponent(language)}`;
   }
 };
 

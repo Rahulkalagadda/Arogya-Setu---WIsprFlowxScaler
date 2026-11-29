@@ -280,12 +280,70 @@ export const FIRST_AID_PROTOCOLS: FirstAidProtocol[] = [
       ]
     },
     helpline: "108"
+  },
+  {
+    id: "blood_transfusion",
+    emergency_type: "Blood Transfusion & Emergency Requisition",
+    title: {
+      en: "Emergency Blood Requisition Checklist (Hospital Protocol)",
+      hi: "आपातकालीन रक्त की मांग और ब्लड बैंक चेकलिस्ट",
+      te: "అత్యవసర రక్త మార్పిడి మరియు బ్లడ్ బ్యాంక్ నియమాలు",
+      or: "ଜରୁରୀ ରକ୍ତ ଆବଶ୍ୟକତା ଏବଂ ପ୍ରୋଟୋକଲ୍"
+    },
+    severity: "CRITICAL",
+    icon: "ShieldAlert",
+    immediate_dos: {
+      en: [
+        "Obtain a signed and stamped Blood Requisition Form from the treating doctor with Patient Name, IPD No., and ABHA ID.",
+        "Carry 2 properly labeled EDTA blood sample tubes from the patient bedside for mandatory cross-matching.",
+        "Always carry an insulated ice-pack vaccine carrier or cold bag when transporting blood units.",
+        "Carry government-issued photo ID of both patient and the attending relative.",
+        "Verify blood unit details: Expiry date, blood group tag, and cross-match compatibility label before leaving the blood bank."
+      ],
+      hi: [
+        "डॉक्टर से हस्ताक्षरित और मुहरबंद ब्लड रिक्विजिशन फॉर्म अवश्य लें जिसमें मरीज का नाम और एबीएचए आईडी हो।",
+        "क्रॉस-मैचिंग के लिए मरीज के बिस्तर से 2 लेबल वाले ईडीटीए ब्लड सैंपल ट्यूब साथ ले जाएं।",
+        "रक्त ले जाते समय हमेशा इंसुलेटेड आइस-पैक बैग या कोल्ड बॉक्स का उपयोग करें।",
+        "मरीज और तीमारदार का सरकारी पहचान पत्र (आधार कार्ड) साथ रखें।",
+        "ब्लड बैंक से यूनिट लेते समय समाप्ति तिथि और ब्लड ग्रुप का लेबल ध्यान से जांचें।"
+      ],
+      te: [
+        "వైద్యుడి సంతకం చేసిన బ్లడ్ రిక్విజిషన్ ఫారం తప్పనిసరిగా తీసుకోండి.",
+        "క్రాస్ మ్యాచింగ్ కోసం పేషెంట్ రక్త నమూనా ట్యూబ్‌లను వెంట తీసుకెళ్లండి.",
+        "రక్తం తీసుకువెళ్లేటప్పుడు ఐస్ బాక్స్ ఉపయోగించండి."
+      ],
+      or: [
+        "ଡାକ୍ତରଙ୍କଠାରୁ ସ୍ବାକ୍ଷରିତ ବ୍ଲଡ୍ ରିକ୍ୱିଜିସନ୍ ଫର୍ମ ସାଙ୍ଗରେ ନିଅନ୍ତୁ।",
+        "କ୍ରସ୍-ମ୍ୟାଚିଂ ପାଇଁ ରକ୍ତ ନମୁନା ଟ୍ୟୁବ୍ ସାଙ୍ଗରେ ନିଅନ୍ତୁ।"
+      ]
+    },
+    strict_donts: {
+      en: [
+        "DO NOT pay unauthorized middlemen or touts; selling human blood is strictly illegal under Indian law.",
+        "DO NOT keep blood units at room temperature or leave them exposed to direct sunlight.",
+        "DO NOT shake or vigorously agitate platelet or red cell bags."
+      ],
+      hi: [
+        "दलालों को पैसे न दें; भारत में खून बेचना या खरीदना कानूनी अपराध है।",
+        "रक्त की थैली को सामान्य तापमान या धूप में न छोड़ें।",
+        "रक्त या प्लेटलेट बैग को जोर से न हिलाएं।"
+      ],
+      te: [
+        "రక్తం కోసం దళారులకు డబ్బులు చెల్లించవద్దు.",
+        "రక్తాన్ని సాధారణ గది ఉష్ణోగ్రత వద్ద ఉంచవద్దు."
+      ],
+      or: [
+        "ରକ୍ତ ପାଇଁ ଦଲାଲମାନଙ୍କୁ ଟଙ୍କା ଦିଅନ୍ତୁ ନାହିଁ।"
+      ]
+    },
+    helpline: "1910"
   }
 ];
 
 export const EMERGENCY_CONTACTS = [
   { name: "Ambulance Emergency", number: "108", desc: "24/7 Free Govt Emergency Ambulance" },
-  { name: "Medical Advice Helpline", number: "104", desc: "Toll-free Doctor Advice & Guidance" },
+  { name: "Medical Advice & Blood Help", number: "104", desc: "Toll-free Doctor Advice & Blood Bank Stock" },
+  { name: "National Blood Transfusion", number: "1910", desc: "Govt of India National Blood Transfusion Helpline" },
   { name: "National Emergency Service", number: "112", desc: "Police, Fire, and Medical Dispatch" },
   { name: "Disaster Management Helpline", number: "1070", desc: "State Disaster & Cyclone Response" }
 ];
