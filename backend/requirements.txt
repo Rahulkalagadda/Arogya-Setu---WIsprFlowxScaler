@@ -3,10 +3,12 @@ uvicorn
 gunicorn
 sqlalchemy
 psycopg2-binary
-pydantic
+pydantic[email]
 pydantic-settings
 email-validator
+python-dotenv
 groq
+pypdf
 pytesseract
 Pillow
 cloudinary
@@ -18,6 +20,8 @@ numpy
 qdrant-client
 fastembed
 httpx
+aiohttp
+certifi
 alembic
 redis
 websockets

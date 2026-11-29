@@ -142,6 +142,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
 
     # 1.5 Phonetic medical normalization (<1ms) + language resolution BEFORE LLM reasoning
     fast_cleaned, _ = _indian_phonetic_cleanup(request.message.strip())
+    pre_style_hint = request.style_hint or WisprMedicalCleaner.detect_code_switched_style(fast_cleaned)
     cleaned_message = await WisprMedicalCleaner.clean_transcript(fast_cleaned, request.language) if is_voice else fast_cleaned
 
     req_lang_code = _lang_name_to_code(request.language)
@@ -154,7 +155,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
         # Respect explicit Indic selector if text has no contradicting non-Latin foreign markers
         detected_code = req_lang_code
 
-    style_hint = request.style_hint or WisprMedicalCleaner.detect_code_switched_style(cleaned_message)
+    style_hint = pre_style_hint or WisprMedicalCleaner.detect_code_switched_style(cleaned_message)
     if req_lang_code == "hinglish" and not style_hint:
         style_hint = "hinglish"
 

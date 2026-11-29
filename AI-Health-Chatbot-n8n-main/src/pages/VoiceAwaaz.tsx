@@ -56,6 +56,7 @@ const VoiceAwaaz: React.FC = () => {
         intakeSummary={voice.intakeSummary}
         clinicHandoff={voice.clinicHandoff}
         isProcessingLocked={voice.isProcessingLocked}
+        groqConfigured={voice.groqConfigured}
         onLanguageChange={(nextLang) => {
           setLanguage(nextLang);
           if (voice.isSessionActive) {

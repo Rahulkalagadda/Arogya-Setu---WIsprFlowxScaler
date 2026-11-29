@@ -1586,6 +1586,7 @@ const Chat: React.FC = () => {
         intakeSummary={conversationalVoice.intakeSummary}
         clinicHandoff={conversationalVoice.clinicHandoff}
         isProcessingLocked={conversationalVoice.isProcessingLocked}
+        groqConfigured={conversationalVoice.groqConfigured}
         onLanguageChange={(lang) => {
           setConversationalLanguage(lang);
           if (conversationalVoice.isSessionActive) {

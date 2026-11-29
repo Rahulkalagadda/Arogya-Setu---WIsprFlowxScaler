@@ -52,6 +52,7 @@ interface ConversationalModalProps {
   intakeSummary?: IntakeSummary | null;
   clinicHandoff?: ClinicHandoffRecord | null;
   isProcessingLocked?: boolean;
+  groqConfigured?: boolean;
   onLanguageChange: (lang: string) => void;
   onVoicePreferenceChange?: (pref: string) => void;
   onToggleMute?: () => void;
@@ -119,6 +120,7 @@ export const ConversationalModal: React.FC<ConversationalModalProps> = ({
   intakeSummary,
   clinicHandoff,
   isProcessingLocked = false,
+  groqConfigured = true,
   onLanguageChange,
   onVoicePreferenceChange,
   onToggleMute,
@@ -347,6 +349,16 @@ export const ConversationalModal: React.FC<ConversationalModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Key-Not-Set Notice (when running without GROQ_API_KEY) */}
+        {!groqConfigured && (
+          <div className="mx-4 sm:mx-6 mt-3 bg-amber-500/10 border border-amber-500/35 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-amber-200 text-xs z-10">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+            <span>
+              <strong>GROQ_API_KEY not set</strong> — running in keyless mode (108 emergency detection, phonetic normalization &amp; clinic summary handoff remain active).
+            </span>
+          </div>
+        )}
 
         {/* Mic Blocked / Retry Mic Banner */}
         {micError && (

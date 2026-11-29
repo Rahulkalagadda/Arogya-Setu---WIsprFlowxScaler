@@ -6,7 +6,23 @@ from ..config.settings import get_settings
 
 settings = get_settings()
 
-client = Groq(api_key=settings.GROQ_API_KEY)
+
+def _is_valid_api_key(val: Optional[str]) -> bool:
+    if not val:
+        return False
+    low = val.strip().lower()
+    if not low or low.startswith("your_") or "placeholder" in low or low == "changeme":
+        return False
+    return True
+
+
+def _get_ai_groq_client() -> Optional[Groq]:
+    """Lazily create Groq client only when a real GROQ_API_KEY is configured."""
+    current = get_settings()
+    key = current.GROQ_API_KEY or os.getenv("GROQ_API_KEY", "")
+    if not _is_valid_api_key(key):
+        return None
+    return Groq(api_key=key.strip())
 
 class AIService:
     SYSTEM_PROMPT_INITIAL = """
@@ -73,9 +89,9 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
 1. NEVER DIAGNOSE OR PRESCRIBE: You must NEVER diagnose a disease ("you have dengue/infection") and NEVER prescribe medicines or guess dosages. Help patients feel heard, check active-session allergies/safety if they mention a medicine, and advise confirming medicines with the clinic doctor.
 2. BREVITY FOR VOICE: Reply in at most 2 warm spoken sentences (strictly under 35 words total). Use plain spoken text only — NO markdown (*, **, #, bullets), NO URLs, NO emojis. Expand units in words (e.g. "500 milligrams" instead of "500 mg").
 3. GUIDED CLINIC INTAKE FLOW (Patient: {patient_label} | Complaints: {complaints} | Stage: {stage} | Missing: {missing_note}):
-   - Respect who is sick ({patient_label}, e.g., son/beta = male, daughter/beti = female).
+   - Refer accurately to the patient ({patient_label} — do not swap son/beta with daughter/beti).
    - If details like age/who is sick, how long, or other symptoms are missing, ask ONE short gentle follow-up question for the missing detail(s) in the user's language.
-   - If stage is 'summary_readback' and enough details are gathered, read back a short summary in their language and own words ({patient_summary}) and ask if it is right or needs correction before sending to the clinic receptionist.
+   - If stage is 'summary_readback' and enough details are gathered, read back a short summary ({patient_summary}) and ask if it is right or needs correction before sending to the clinic receptionist.
    - If stage is 'confirmed', warmly confirm their summary is sent to the clinic receptionist for a queue slot and reminder.
 4. ALLERGIES & SESSION SAFETY: Only use allergies and history verified in THIS active session context below. If a mentioned drug conflicts with an active-session allergy, warn clearly without prescribing alternatives.
 """
@@ -217,22 +233,51 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
             messages.extend(history)
         messages.append({"role": "user", "content": message})
 
+        groq_client = _get_ai_groq_client()
+        if not groq_client:
+            if is_voice_mode:
+                stage = (intake_state or {}).get("intake_stage", "gathering")
+                missing = (intake_state or {}).get("missing_fields", [])
+                patient_summary = (intake_state or {}).get("patient_summary", "")
+                if stage == "summary_readback" and patient_summary:
+                    return f"GROQ_API_KEY is not set. Summary: {patient_summary} Tap Confirm to send to clinic."
+                if "age" in missing:
+                    return "GROQ_API_KEY is not set. Please share patient age and any other symptoms for your clinic summary."
+                return "GROQ_API_KEY is not set. Intake, 108 emergency guardrails, and clinic summary queue remain active."
+            return (
+                "**GROQ_API_KEY is not set.**\n\n"
+                "The application is running in keyless demo mode. Core features including **108 emergency detection**, "
+                "**clinic summary handoff**, **health records**, and **offline first-aid** are active. "
+                "Add `GROQ_API_KEY` to enable full AI chat responses."
+            )
+
         def _invoke_chat():
             kwargs: Dict[str, Any] = {
                 "messages": messages,
-                "model": settings.AI_MODEL,
+                "model": get_settings().AI_MODEL,
             }
             if is_voice_mode:
                 kwargs["max_tokens"] = 180
-                if "gpt-oss" in (settings.AI_MODEL or "").lower():
+                if "gpt-oss" in (get_settings().AI_MODEL or "").lower():
                     kwargs["reasoning_effort"] = "low"
-            return client.chat.completions.create(**kwargs)
+            return groq_client.chat.completions.create(**kwargs)
 
         import asyncio
         response = await asyncio.to_thread(_invoke_chat)
         raw_reply = response.choices[0].message.content or ""
         if is_voice_mode:
             from .voice_service import IndicTTSService
+            import re as _re
+            # If user spoke Roman Hinglish/Marathish and model leaked Devanagari, use clean Roman summary/prompt for en-IN TTS
+            if style_hint in ("hinglish", "marathish") and _re.search(r"[\u0900-\u097F]", raw_reply):
+                stage = (intake_state or {}).get("intake_stage", "gathering")
+                p_sum = (intake_state or {}).get("patient_summary", "")
+                if stage == "summary_readback" and p_sum:
+                    raw_reply = f"{p_sum} Kya yeh sahi hai, ya kuch badalna hai?"
+                elif stage == "confirmed":
+                    raw_reply = "Aapki jankari clinic receptionist ko bhej di gayi hai. Jaldi hi aapko slot confirm hoga."
+                else:
+                    raw_reply = "Patient ki umar kitni hai aur kya koi aur takleef bhi hai?"
             lang_code_hint = "en" if style_hint in ("hinglish", "marathish") else (language or "en")
             raw_reply = IndicTTSService.normalize_for_spoken_reply(
                 raw_reply,
@@ -295,19 +340,23 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
             "recommendations": ["Recommendation 1", "Recommendation 2"]
         }}
         """
+        groq_client = _get_ai_groq_client()
+        if not groq_client:
+            return '{ "title": "Uploaded Medical Report", "category": "lab", "facility": "Local Preview", "summary": "GROQ_API_KEY is not set. Text was extracted locally, add GROQ_API_KEY for full AI report analysis.", "detailed_explanation": "GROQ_API_KEY is not configured in environment variables.", "biomarkers": "Key not set", "vitals": {}, "abnormalities": [], "recommendations": ["Set GROQ_API_KEY in .env to enable AI clinical analysis."] }'
+
         try:
-            response = client.chat.completions.create(
+            response = groq_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=settings.AI_MODEL,
+                model=get_settings().AI_MODEL,
                 response_format={"type": "json_object"},
                 max_tokens=800
             )
             return response.choices[0].message.content
         except Exception as e:
             # Fallback if JSON mode fails or isn't supported by the specific model
-            response = client.chat.completions.create(
+            response = groq_client.chat.completions.create(
                 messages=[{"role": "user", "content": prompt}],
-                model=settings.AI_MODEL,
+                model=get_settings().AI_MODEL,
                 max_tokens=800
             )
             return response.choices[0].message.content
@@ -362,15 +411,19 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
         }
         """
         
+        groq_client = _get_ai_groq_client()
+        if not groq_client:
+            return '{ "is_clear": true, "title": "Medical Scan Preview", "category": "imaging", "facility": "Local Preview", "summary": "GROQ_API_KEY is not set.", "detailed_explanation": "Image received successfully. Set GROQ_API_KEY to enable vision analysis.", "biomarkers": "Key not set", "findings": "GROQ_API_KEY is not set.", "vitals": {"status": "INFO"}, "abnormalities": [], "recommendations": ["Configure GROQ_API_KEY to analyze medical scans."] }'
+
         # Ensure an active multimodal vision model on Groq
-        model_name = settings.VISION_MODEL
+        model_name = get_settings().VISION_MODEL
         if not model_name or "scout" in model_name.lower():
             model_name = "qwen/qwen3.8-27b"
 
         last_error = None
         for try_model in [model_name, "qwen/qwen3.8-27b", "qwen/qwen3.6-27b"]:
             try:
-                response = client.chat.completions.create(
+                response = groq_client.chat.completions.create(
                     messages=[
                         {
                             "role": "user",
@@ -417,20 +470,24 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
             "and suggest discussing any out-of-range values with their doctor."
         )
 
+        groq_client = _get_ai_groq_client()
+        if not groq_client:
+            return "GROQ_API_KEY is not set. Please configure GROQ_API_KEY to ask follow-up AI questions about this report."
+
         try:
-            response = client.chat.completions.create(
+            response = groq_client.chat.completions.create(
                 messages=[
                     {"role": "system", "content": system_content},
                     {"role": "user", "content": prompt}
                 ],
-                model=settings.AI_MODEL,
+                model=get_settings().AI_MODEL,
             )
             return response.choices[0].message.content
         except Exception as e:
             print(f"Groq primary model error in report chat: {e}, attempting fallback...")
             for fallback_model in ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"]:
                 try:
-                    res = client.chat.completions.create(
+                    res = groq_client.chat.completions.create(
                         messages=[
                             {"role": "system", "content": system_content},
                             {"role": "user", "content": prompt}

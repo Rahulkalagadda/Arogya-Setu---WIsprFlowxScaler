@@ -12,7 +12,13 @@ class QdrantService:
         self._init_client()
 
     def _init_client(self):
-        if settings.QDRANT_URL and settings.QDRANT_API_KEY:
+        api_key = (settings.QDRANT_API_KEY or "").strip()
+        if (
+            settings.QDRANT_URL
+            and api_key
+            and not api_key.lower().startswith("your_")
+            and "placeholder" not in api_key.lower()
+        ):
             try:
                 from qdrant_client import QdrantClient
                 self.client = QdrantClient(

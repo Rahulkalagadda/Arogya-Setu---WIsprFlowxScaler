@@ -155,6 +155,9 @@ for extra_origin in [
     "http://127.0.0.1:5173",
     "http://localhost:8080",
     "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://arogyasetu-zeta.vercel.app",
+    "https://arogya-setu-wisprflowxscaler-production.up.railway.app",
     "https://aihealthsolution-leadsphere-production.up.railway.app",
     "https://aihealthsolution-leadsphere.vercel.app",
     "https://ai-health-solution-leadsphere.vercel.app",
@@ -224,11 +227,12 @@ def startup_event():
     # 4. Initialize FAISS index
     rag_service.initialize_index(schemes_list)
 
-    # 5. Warm up FastEmbed model for instantaneous inference
+    # 5. Warm up FastEmbed model only when Qdrant Cloud is configured
     try:
         from .services.qdrant_service import qdrant_service
-        qdrant_service._load_embedder()
-        print(" FastEmbed model warmed up successfully.")
+        if qdrant_service.client is not None:
+            qdrant_service._load_embedder()
+            print(" FastEmbed model warmed up successfully.")
     except Exception as e:
         print(f"⚠️ FastEmbed warmup notice: {e}")
 

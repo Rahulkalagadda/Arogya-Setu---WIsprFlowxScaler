@@ -34,6 +34,16 @@ def _create_resilient_engine():
         except Exception as e:
             print(f"⚠️ Primary DB unreachable ({e}). Switching to resilient local SQLite database.")
 
+    if SQLALCHEMY_DATABASE_URL.startswith("sqlite:///"):
+        db_file = SQLALCHEMY_DATABASE_URL.replace("sqlite:///", "", 1)
+        db_dir = os.path.dirname(db_file)
+        if db_dir:
+            os.makedirs(db_dir, exist_ok=True)
+        return create_engine(
+            SQLALCHEMY_DATABASE_URL,
+            connect_args={"check_same_thread": False},
+        )
+
     # Local SQLite fallback stored inside backend/
     backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     sqlite_path = os.path.join(backend_dir, "sevasetu_local.db")

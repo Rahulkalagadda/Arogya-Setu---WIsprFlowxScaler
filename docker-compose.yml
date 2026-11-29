@@ -1,0 +1,52 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: sevasetu-backend
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      PYTHONIOENCODING: "utf-8"
+      DATABASE_URL: "${DATABASE_URL:-sqlite:////app/data/sevasetu_local.db}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      AI_MODEL: "${AI_MODEL:-openai/gpt-oss-20b}"
+      VISION_MODEL: "${VISION_MODEL:-qwen/qwen3.8-27b}"
+      QDRANT_URL: "${QDRANT_URL:-}"
+      QDRANT_API_KEY: "${QDRANT_API_KEY:-}"
+      CLOUDINARY_CLOUD_NAME: "${CLOUDINARY_CLOUD_NAME:-}"
+      CLOUDINARY_API_KEY: "${CLOUDINARY_API_KEY:-}"
+      CLOUDINARY_API_SECRET: "${CLOUDINARY_API_SECRET:-}"
+      SECRET_KEY: "${SECRET_KEY:-sevasetu-local-dev-secret-change-in-prod}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-https://arogyasetu-zeta.vercel.app,https://arogya-setu-wisprflowxscaler-production.up.railway.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}"
+      VOICE_ENABLE_INDIC_AI: "${VOICE_ENABLE_INDIC_AI:-false}"
+      VOICE_FALLBACK_TO_GROQ: "${VOICE_FALLBACK_TO_GROQ:-true}"
+    volumes:
+      - sevasetu_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./AI-Health-Chatbot-n8n-main
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-/api}"
+        VITE_SUPABASE_URL: "${VITE_SUPABASE_URL:-}"
+        VITE_SUPABASE_ANON_KEY: "${VITE_SUPABASE_ANON_KEY:-}"
+    container_name: sevasetu-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  sevasetu_data:

@@ -1,9 +1,11 @@
 import io
+import os
 import pytesseract
 from PIL import Image
 
-# Optional: Path if not in PATH (on windows)
-pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+# Set Windows Tesseract path only on Windows when installed there
+if os.name == "nt" and os.path.exists(r'C:\Program Files\Tesseract-OCR\tesseract.exe'):
+    pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
 
 class OCRService:
     @staticmethod

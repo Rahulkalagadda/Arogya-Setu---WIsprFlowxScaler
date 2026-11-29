@@ -13,11 +13,18 @@ from ..config.settings import get_settings
 _GROQ_CLIENT_CACHE: Tuple[str, Optional[Groq]] = ("", None)
 
 
+def _is_real_key(key: Optional[str]) -> bool:
+    if not key:
+        return False
+    low = key.strip().lower()
+    return bool(low and not low.startswith("your_") and "placeholder" not in low and low != "changeme")
+
+
 def _get_groq_client() -> Optional[Groq]:
     """Return a singleton keep-alive Groq client so TLS connections are reused across turns."""
     global _GROQ_CLIENT_CACHE
-    api_key = get_settings().GROQ_API_KEY or ""
-    if not api_key:
+    api_key = (get_settings().GROQ_API_KEY or "").strip()
+    if not _is_real_key(api_key):
         return None
     cached_key, cached_client = _GROQ_CLIENT_CACHE
     if cached_client is not None and cached_key == api_key:
@@ -107,7 +114,8 @@ CRITICAL INSTRUCTIONS:
 1. Punctuation & Capitalization: Add appropriate commas, periods, question marks, or danda (।).
 2. Medical Term Correction: Map phonetically misheard Indian medications to accurate clinical spellings (Budesal, Budecort, Paracetamol, Montair-LC, Augmentin, Amoxicillin, Pan-40, Pantocid, Azithral, Combiflam, Dolo-650, MJPJAY, Ayushman Bharat, PM-JAY, ABHA ID).
 3. Preserve Exact Indian Language & Script: Never translate Hindi, Marathi, Telugu, Tamil, Bengali, Gujarati, Kannada, Malayalam, Punjabi, Odia, Urdu, Assamese, or Indian English into another language.
-4. Output ONLY the cleaned transcript string with no quotes or preamble.
+4. Keep Romanized Hinglish/Marathish in Roman Script: If the raw transcript uses Latin/Roman letters (such as Hinglish or Marathish), NEVER transliterate it into Devanagari or another script.
+5. Output ONLY the cleaned transcript string with no quotes or preamble.
 """
 
     @staticmethod
@@ -146,6 +154,10 @@ CRITICAL INSTRUCTIONS:
                 cleaned.startswith("'") and cleaned.endswith("'")
             ):
                 cleaned = cleaned[1:-1].strip()
+
+            # Preserve exact script: reject unwanted Latin -> Indic transliteration
+            if not re.search(r"[\u0900-\u0DFF]", clean_input) and re.search(r"[\u0900-\u0DFF]", cleaned):
+                return clean_input
 
             return cleaned
         except Exception as e:
@@ -209,6 +221,9 @@ CRITICAL INSTRUCTIONS:
         clean_input = raw_text.strip()
         fast_cleaned, _ = _indian_phonetic_cleanup(clean_input)
         if len(fast_cleaned.split()) <= 1 and len(fast_cleaned) < 15:
+            return fast_cleaned
+
+        if WisprMedicalCleaner.detect_code_switched_style(fast_cleaned):
             return fast_cleaned
 
         if not WisprMedicalCleaner._needs_llm_cleanup(fast_cleaned):

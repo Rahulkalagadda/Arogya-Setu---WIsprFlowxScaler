@@ -8,13 +8,19 @@ export const getApiBaseUrl = (): string => {
       clean = `${clean}/api`;
     }
     // Route any legacy Railway subdomains to the active updated railway instance
-    if (clean.includes("healthaichatbot-leadsphere-production")) {
-      return "https://aihealthsolution-leadsphere-production.up.railway.app/api";
+    if (
+      clean.includes("healthaichatbot-leadsphere-production") ||
+      clean.includes("aihealthsolution-leadsphere-production")
+    ) {
+      return "https://arogya-setu-wisprflowxscaler-production.up.railway.app/api";
     }
     return clean;
   }
   if (import.meta.env.PROD) {
-    return "https://aihealthsolution-leadsphere-production.up.railway.app/api";
+    if (typeof window !== "undefined" && !window.location.hostname.includes("vercel.app")) {
+      return "/api";
+    }
+    return "https://arogya-setu-wisprflowxscaler-production.up.railway.app/api";
   }
   return "http://127.0.0.1:8000/api";
 };
@@ -696,11 +702,13 @@ export const voiceService = {
   },
 
   getStreamWebSocketUrl(language: string = "hi"): string {
-    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     let base = API_BASE_URL;
-    if (base.startsWith('http://') || base.startsWith('https://')) {
-      base = base.replace(/^https?:/, wsProto);
+    if (base.startsWith('https://')) {
+      base = base.replace(/^https:/, 'wss:');
+    } else if (base.startsWith('http://')) {
+      base = base.replace(/^http:/, 'ws:');
     } else {
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       base = `${wsProto}//${window.location.host}${base}`;
     }
     return `${base}/voice/stream-stt?language=${encodeURIComponent(language)}`;

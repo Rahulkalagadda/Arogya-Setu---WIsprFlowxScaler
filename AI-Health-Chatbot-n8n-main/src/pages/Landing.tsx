@@ -1129,6 +1129,7 @@ const Landing: React.FC = () => {
         intakeSummary={conversationalVoice.intakeSummary}
         clinicHandoff={conversationalVoice.clinicHandoff}
         isProcessingLocked={conversationalVoice.isProcessingLocked}
+        groqConfigured={conversationalVoice.groqConfigured}
         onLanguageChange={(nextLang) => {
           setVoiceLanguage(nextLang);
           if (conversationalVoice.isSessionActive) {

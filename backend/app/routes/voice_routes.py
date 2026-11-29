@@ -13,7 +13,7 @@ import websockets
 from ..config.settings import get_settings
 from ..config.db import get_db
 from ..models.clinic_handoff_model import ClinicHandoff
-from ..services.voice_service import WisprMedicalCleaner, IndicSTTService, IndicTTSService, _indian_phonetic_cleanup
+from ..services.voice_service import WisprMedicalCleaner, IndicSTTService, IndicTTSService, _indian_phonetic_cleanup, _is_real_key
 from ..services.intake_service import ClinicIntakeService
 
 router = APIRouter(prefix="/voice")
@@ -103,7 +103,7 @@ async def get_voice_status():
     """
     vexyl_live = await IndicSTTService.is_vexyl_alive()
     svara_live = await IndicTTSService.is_svara_alive()
-    groq_configured = bool(get_settings().GROQ_API_KEY)
+    groq_configured = _is_real_key(get_settings().GROQ_API_KEY)
 
     active_tts = "svara_tts" if svara_live else "neural_indic_tts"
     return {

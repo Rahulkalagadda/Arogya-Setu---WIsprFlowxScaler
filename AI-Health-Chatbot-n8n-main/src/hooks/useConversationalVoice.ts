@@ -203,6 +203,7 @@ export const useConversationalVoice = ({
   const [intakeSummary, setIntakeSummary] = useState<IntakeSummary | null>(null);
   const [clinicHandoff, setClinicHandoff] = useState<ClinicHandoffRecord | null>(null);
   const [isProcessingLocked, setIsProcessingLocked] = useState<boolean>(false);
+  const [groqConfigured, setGroqConfigured] = useState<boolean>(true);
 
   // Live mutable refs so async callbacks/WebSockets never read stale closures
   const isSessionActiveRef = useRef<boolean>(false);
@@ -1060,6 +1061,7 @@ export const useConversationalVoice = ({
 
         voiceService.getStatus().then((st) => {
           setEngine(st.active_stt_engine || 'groq_whisper');
+          setGroqConfigured(st.groq_safety_net_active !== false);
           if (voicePreferenceRef.current === 'auto') {
             setTtsEngine(st.active_tts_engine || 'neural_indic_tts');
           }
@@ -1278,6 +1280,7 @@ export const useConversationalVoice = ({
     intakeSummary,
     clinicHandoff,
     isProcessingLocked,
+    groqConfigured,
     voiceSessionId: voiceSessionIdRef.current,
     startConversation,
     stopConversation,

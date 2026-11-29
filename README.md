@@ -182,9 +182,22 @@ All of the following items are strictly ignored and will never be committed to G
 
 ---
 
-## Local Development Setup
+## Local & Docker Development Setup
 
-### Prerequisites
+### Option A: One-Command Docker Compose (No `.env` or API Keys Required)
+
+Start both the React/Nginx frontend (`http://localhost:3000`) and FastAPI backend (`http://localhost:8000`) with a single command:
+
+```bash
+docker compose up --build
+```
+
+- **App URL**: `http://localhost:3000` (Landing page, **Start Voice AI** at `/voice`, **Clinic Receptionist Desk** at `/receptionist`)
+- **Backend API & Docs**: `http://localhost:8000/docs`
+- Starts cleanly **without a `.env` file or secret keys** (displays a `"GROQ_API_KEY not set"` notice for LLM features while 108 emergency guardrails, phonetic cleanup, session scoping, and clinic handoffs continue operating).
+- See [SETUP_GUIDE.md](SETUP_GUIDE.md) for the full configuration reference and verified package versions matrix, and [.env.example](.env.example) for optional environment variables.
+
+### Prerequisites (Bare-Metal Local Setup)
 - **Python 3.11+**
 - **Node.js 18+** with `npm`
 - **Windows PowerShell** or standard terminal
@@ -263,7 +276,7 @@ This batch file validates Python and Node dependencies, launches the FastAPI ser
 3. Set the build command to `pip install -r requirements.txt`.
 4. Set the start command to `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 5. Add all required environment variables (`DATABASE_URL`, `GROQ_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`, `CLOUDINARY_*`).
-6. Verify deployment at: `https://aihealthsolution-leadsphere-production.up.railway.app/`.
+6. Verify deployment at: `https://arogya-setu-wisprflowxscaler-production.up.railway.app/`.
 
 ### Frontend Deployment (Vercel)
 1. In Vercel, import the repository and specify the **Root Directory** as `AI-Health-Chatbot-n8n-main`.
@@ -272,9 +285,9 @@ This batch file validates Python and Node dependencies, launches the FastAPI ser
 4. Output Directory: `dist`.
 5. Add Environment Variable:
    ```env
-   VITE_API_BASE_URL=https://aihealthsolution-leadsphere-production.up.railway.app/api
+   VITE_API_BASE_URL=https://arogya-setu-wisprflowxscaler-production.up.railway.app/api
    ```
-6. Deploy and assign your custom domain.
+6. Deploy and verify at `https://arogyasetu-zeta.vercel.app/`.
 
 ---
 
