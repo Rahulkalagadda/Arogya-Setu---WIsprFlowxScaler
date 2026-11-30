@@ -1,6 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { voiceService } from '../services/api';
+import {
+  clearActiveAudioElement,
+  setActiveAudioElement,
+  stopAllSpokenAudio,
+} from '../utils/audioPlaybackManager';
 
 export const useVoice = (language: string = 'en-IN') => {
   const [isListening, setIsListening] = useState(false);
@@ -11,6 +16,8 @@ export const useVoice = (language: string = 'en-IN') => {
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const speakTokenRef = useRef<number>(0);
+  const ttsAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     // Chrome loads Google voices asynchronously. This event ensures they are available
@@ -190,21 +197,21 @@ export const useVoice = (language: string = 'en-IN') => {
   }, [language]);
 
   const stopSpeaking = useCallback(() => {
-    if (currentAudioRef.current) {
+    speakTokenRef.current += 1;
+    if (ttsAbortRef.current) {
       try {
-        currentAudioRef.current.pause();
-        currentAudioRef.current.currentTime = 0;
-      } catch (e) {}
-      currentAudioRef.current = null;
+        ttsAbortRef.current.abort();
+      } catch {}
+      ttsAbortRef.current = null;
     }
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    currentAudioRef.current = null;
+    stopAllSpokenAudio();
   }, []);
 
-  // Text-To-Speech (TTS): Streamed Indian Neural Voices first, Indian Browser fallback
+  // Text-To-Speech (TTS): Single-channel Indian Neural Voices first, Indian Browser fallback
   const speak = useCallback(async (text: string) => {
     stopSpeaking();
+    const myToken = speakTokenRef.current;
     const cleanText = text
       .replace(/[*#`_~\[\]]/g, '')
       .replace(/\([^)]*XXXX[^)]*\)/gi, '')
@@ -213,14 +220,13 @@ export const useVoice = (language: string = 'en-IN') => {
     if (!cleanText) return;
 
     const langCode = language.split('-')[0] || 'auto';
-    const streamUrl = voiceService.getStreamTtsUrl(cleanText, langCode, 'auto');
-    const audio = new Audio(streamUrl);
-    currentAudioRef.current = audio;
+    const abortCtrl = new AbortController();
+    ttsAbortRef.current = abortCtrl;
+    let startedAudio = false;
 
     const runIndianBrowserFallback = () => {
-      if (currentAudioRef.current === audio) {
-        currentAudioRef.current = null;
-      }
+      if (startedAudio || speakTokenRef.current !== myToken) return;
+      stopAllSpokenAudio();
       if (!window.speechSynthesis) {
         toast.error("Your browser doesn't support speech synthesis.");
         return;
@@ -251,36 +257,50 @@ export const useVoice = (language: string = 'en-IN') => {
       window.speechSynthesis.speak(utterance);
     };
 
-    audio.onended = () => {
-      if (currentAudioRef.current === audio) {
-        currentAudioRef.current = null;
-      }
-    };
-
-    audio.onerror = async () => {
-      try {
-        const synthRes = await voiceService.synthesizeSpeech(cleanText, langCode, 'calm');
-        if (!synthRes.fallback && synthRes.audioUrl) {
-          const fallbackAudio = new Audio(synthRes.audioUrl);
-          currentAudioRef.current = fallbackAudio;
-          fallbackAudio.onended = () => {
-            URL.revokeObjectURL(synthRes.audioUrl!);
-            if (currentAudioRef.current === fallbackAudio) currentAudioRef.current = null;
-          };
-          fallbackAudio.onerror = runIndianBrowserFallback;
-          await fallbackAudio.play();
-          return;
-        }
-      } catch (e) {
-        console.warn('Backend TTS playback fallback to browser speech:', e);
-      }
-      runIndianBrowserFallback();
-    };
-
     try {
-      await audio.play();
-    } catch (e) {
-      audio.onerror?.(new Event('error'));
+      const synthRes = await voiceService.synthesizeSpeech(
+        cleanText,
+        langCode,
+        'calm',
+        'auto',
+        abortCtrl.signal
+      );
+      if (speakTokenRef.current !== myToken) {
+        if (synthRes.audioUrl) {
+          try {
+            URL.revokeObjectURL(synthRes.audioUrl);
+          } catch {}
+        }
+        return;
+      }
+      if (!synthRes.fallback && synthRes.audioUrl) {
+        const audio = new Audio(synthRes.audioUrl);
+        setActiveAudioElement(audio, synthRes.audioUrl);
+        currentAudioRef.current = audio;
+        audio.onplaying = () => {
+          startedAudio = true;
+        };
+        audio.onended = () => {
+          clearActiveAudioElement(audio);
+          if (currentAudioRef.current === audio) currentAudioRef.current = null;
+        };
+        audio.onerror = () => {
+          clearActiveAudioElement(audio);
+          if (currentAudioRef.current === audio) currentAudioRef.current = null;
+          if (!startedAudio && speakTokenRef.current === myToken) {
+            runIndianBrowserFallback();
+          }
+        };
+        await audio.play();
+        return;
+      }
+    } catch (e: any) {
+      if (e?.name === 'AbortError' && speakTokenRef.current !== myToken) return;
+      console.warn('Backend TTS playback fallback to browser speech:', e);
+    }
+
+    if (!startedAudio && speakTokenRef.current === myToken) {
+      runIndianBrowserFallback();
     }
   }, [language, stopSpeaking]);
 

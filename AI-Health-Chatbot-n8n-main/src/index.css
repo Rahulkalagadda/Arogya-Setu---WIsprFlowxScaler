@@ -225,3 +225,43 @@
     overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
   }
 }
+
+/* SevaSetu Awaaz Conversational AI — clean clinical micro-animations */
+@keyframes clinicalRipple {
+  0% { transform: scale(1); opacity: 0.42; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+@keyframes msgSpring {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.animate-clinical-ripple {
+  animation: clinicalRipple 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-msg-spring {
+  animation: msgSpring 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.awaaz-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.awaaz-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.awaaz-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.awaaz-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-clinical-ripple,
+  .animate-msg-spring {
+    animation: none !important;
+  }
+}

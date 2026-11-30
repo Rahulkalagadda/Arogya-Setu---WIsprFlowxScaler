@@ -65,6 +65,7 @@ const Landing: React.FC = () => {
   });
 
   const handleStartVoiceAI = () => {
+    if (isVoiceModalOpen) return;
     setIsVoiceModalOpen(true);
     void conversationalVoice.startConversation(voiceLanguage, true);
   };
@@ -256,11 +257,10 @@ const Landing: React.FC = () => {
               <button
                 type="button"
                 onClick={handleStartVoiceAI}
-                className="flex items-center justify-center gap-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 hover:from-emerald-700 hover:to-teal-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-emerald-200/80 active:scale-95 transition-all group ring-2 ring-emerald-400/30 cursor-pointer"
+                className="flex items-center justify-center gap-2.5 bg-teal-600 hover:bg-teal-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-teal-200/70 active:scale-[0.98] transition-all group cursor-pointer"
               >
-                <Mic className="w-4 h-4 animate-pulse" />
+                <Mic className="w-4 h-4" />
                 <span>Start Voice AI</span>
-                <Sparkles className="w-4 h-4 text-emerald-200 group-hover:rotate-12 transition-transform" />
               </button>
               <Link to="/chat" className="flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-blue-200 active:scale-95 transition-all group">
                 <MessageSquare className="w-4 h-4" />

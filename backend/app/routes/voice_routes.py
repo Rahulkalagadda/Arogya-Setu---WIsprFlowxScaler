@@ -218,6 +218,7 @@ async def stream_tts(
         headers={
             "X-TTS-Engine": "svara_tts" if pref == "svara" else "neural_indic_tts",
             "X-Detected-Language": lang_key,
+            "Accept-Ranges": "none",
             "Cache-Control": "public, max-age=300",
         },
     )
@@ -343,6 +344,8 @@ async def websocket_stream_stt(websocket: WebSocket, language: str = "auto"):
     """
     await websocket.accept()
     audio_buffer = bytearray()
+    last_partial_len = 0
+    partial_task: Optional[asyncio.Task] = None
     vexyl_ws = None
     use_vexyl = False
     active_language = language or "auto"
@@ -435,8 +438,52 @@ async def websocket_stream_stt(websocket: WebSocket, language: str = "auto"):
                         active_language = next_lang
                         if next_lang not in ("auto", "detect", ""):
                             recent_language = next_lang
+                    elif action == "partial":
+                        if not use_vexyl and _is_real_key(get_settings().GROQ_API_KEY):
+                            cur_len = len(audio_buffer)
+                            if (
+                                (partial_task is None or partial_task.done())
+                                and cur_len >= 22000
+                                and (cur_len - last_partial_len) >= 18000
+                            ):
+                                snap = bytes(audio_buffer)
+                                last_partial_len = cur_len
+
+                                async def _emit_partial(pcm_chunk: bytes, lang_hint: str, recent_hint: Optional[str]):
+                                    if not IndicSTTService.has_speech_energy(pcm_chunk, min_rms=55.0):
+                                        return
+                                    boosted = IndicSTTService.normalize_pcm_soft_gain(pcm_chunk)
+                                    wav_io = io.BytesIO()
+                                    with wave.open(wav_io, "wb") as wf:
+                                        wf.setnchannels(1)
+                                        wf.setsampwidth(2)
+                                        wf.setframerate(16000)
+                                        wf.writeframes(boosted)
+                                    try:
+                                        p_raw, p_lang = await IndicSTTService.transcribe_with_groq_whisper_detailed(
+                                            audio_bytes=wav_io.getvalue(),
+                                            filename="partial.wav",
+                                            language=lang_hint,
+                                            recent_language=recent_hint,
+                                        )
+                                        if p_raw:
+                                            fast_p, _ = _indian_phonetic_cleanup(p_raw)
+                                            await websocket.send_json({
+                                                "type": "partial",
+                                                "text": fast_p,
+                                                "detected_language": p_lang,
+                                                "engine": "groq_whisper",
+                                            })
+                                    except Exception:
+                                        pass
+
+                                partial_task = asyncio.create_task(_emit_partial(snap, active_language, recent_language))
                     elif action == "finish":
                         interim_text = (payload.get("interim_text") or "").strip()
+                        last_partial_len = 0
+                        if partial_task and not partial_task.done():
+                            partial_task.cancel()
+                            partial_task = None
                         if use_vexyl and vexyl_ws:
                             try:
                                 await vexyl_ws.send(json.dumps({"action": "finish"}))
@@ -451,14 +498,15 @@ async def websocket_stream_stt(websocket: WebSocket, language: str = "auto"):
                                 pcm_snapshot = bytes(audio_buffer)
                                 audio_buffer.clear()
 
-                                has_energy = IndicSTTService.has_speech_energy(pcm_snapshot, min_rms=95.0)
-                                if len(pcm_snapshot) > 8000 and has_energy:
+                                has_energy = IndicSTTService.has_speech_energy(pcm_snapshot, min_rms=65.0)
+                                if len(pcm_snapshot) > 4800 and has_energy:
+                                    boosted_pcm = IndicSTTService.normalize_pcm_soft_gain(pcm_snapshot)
                                     wav_io = io.BytesIO()
                                     with wave.open(wav_io, "wb") as wf:
                                         wf.setnchannels(1)
                                         wf.setsampwidth(2)
                                         wf.setframerate(16000)
-                                        wf.writeframes(pcm_snapshot)
+                                        wf.writeframes(boosted_pcm)
                                     wav_bytes = wav_io.getvalue()
 
                                     raw_text, detected_lang = await IndicSTTService.transcribe_with_groq_whisper_detailed(
@@ -514,6 +562,10 @@ async def websocket_stream_stt(websocket: WebSocket, language: str = "auto"):
 
                     elif action == "reset":
                         audio_buffer.clear()
+                        last_partial_len = 0
+                        if partial_task and not partial_task.done():
+                            partial_task.cancel()
+                            partial_task = None
                 except Exception as e:
                     print(f"⚠️ WebSocket text frame processing error: {e}")
                     try:
@@ -532,6 +584,8 @@ async def websocket_stream_stt(websocket: WebSocket, language: str = "auto"):
     except Exception as e:
         print(f"⚠️ WebSocket connection closed: {e}")
     finally:
+        if partial_task and not partial_task.done():
+            partial_task.cancel()
         if forward_task:
             forward_task.cancel()
         if vexyl_ws:

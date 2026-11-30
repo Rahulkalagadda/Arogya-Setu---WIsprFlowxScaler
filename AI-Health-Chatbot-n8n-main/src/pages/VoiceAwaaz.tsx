@@ -18,6 +18,9 @@ const VoiceAwaaz: React.FC = () => {
   useEffect(() => {
     document.title = 'SevaSetu Awaaz — Voice AI';
     voice.startConversation('auto', true);
+    return () => {
+      voice.stopConversation();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -28,7 +31,7 @@ const VoiceAwaaz: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-slate-100">
       <ConversationalModal
         isOpen={isOpen}
         onClose={handleClose}

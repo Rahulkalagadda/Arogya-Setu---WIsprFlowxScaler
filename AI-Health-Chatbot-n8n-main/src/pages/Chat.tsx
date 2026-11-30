@@ -480,6 +480,7 @@ const Chat: React.FC = () => {
   });
 
   const handleOpenConversationalMode = () => {
+    if (isConversationalModalOpen) return;
     stopSpeaking();
     setIsConversationalModalOpen(true);
     void conversationalVoice.startConversation(conversationalLanguage, true);
@@ -865,13 +866,12 @@ const Chat: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={handleOpenConversationalMode}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20 hover:from-emerald-700 hover:to-teal-700 active:scale-95 ring-2 ring-emerald-400/20"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-[0.98]"
               title="Open Hands-free Conversational AI Mode (बातचीत मोड)"
             >
-              <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
-              <span className="hidden sm:inline">Conversational AI</span>
+              <Mic className="w-3.5 h-3.5 text-white" />
+              <span className="hidden sm:inline">Voice Consultation</span>
               <span className="sm:hidden">Voice AI</span>
-              <Sparkles className="w-3 h-3 text-emerald-200" />
             </button>
 
             <button
@@ -889,29 +889,31 @@ const Chat: React.FC = () => {
           <div className="max-w-4xl mx-auto space-y-6">
             {/* Conversational-First Hero Launch Card (shown at start of consultation) */}
             {messages.length <= 1 && !activeSessionObj && (
-              <div className="p-5 sm:p-6 bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 rounded-3xl border border-emerald-500/30 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-white animate-in fade-in slide-in-from-top-2">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
-                    <Radio className="w-6 h-6 text-white animate-pulse" />
+              <div className="p-5 sm:p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-msg-spring">
+                <div className="flex items-start sm:items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                    <Mic className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                        Bharat Voice First AI
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+                        SevaSetu Awaaz
                       </span>
-                      <span className="text-[10px] text-slate-400 font-semibold">13 Indian Languages • Low-Latency</span>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        13 Indian Languages • Voice First
+                      </span>
                     </div>
-                    <h3 className="text-sm sm:text-base font-bold text-white">
-                      Speak naturally in any Indian language — हिन्दी, मराठी, తెలుగు, தமிழ், বাংলা &amp; more
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                      Speak your symptoms naturally in हिन्दी, मराठी, తెలుగు, தமிழ், বাংলা or Hinglish
                     </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      Auto-detects your Indian language in real time and replies with warm natural Indian voices.
+                    <p className="text-xs text-slate-500 mt-1">
+                      Ask about symptoms, home care, or medicine safety naturally — book a clinic visit only when you ask.
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={handleOpenConversationalMode}
-                  className="w-full sm:w-auto px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
+                  className="w-full sm:w-auto px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-sm active:scale-[0.98] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
                 >
                   <Mic className="w-4 h-4" />
                   <span>Start Voice AI</span>

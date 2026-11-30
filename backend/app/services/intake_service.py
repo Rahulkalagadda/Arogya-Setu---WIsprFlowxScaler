@@ -60,8 +60,26 @@ _CONFIRM_SEND_RE = re.compile(
     re.I,
 )
 
+_APPOINTMENT_INTENT_RE = re.compile(
+    r"\b(appointment|book\s+(?:a|an|my|the)?\s*(?:slot|visit|token|doctor|clinic|opd|appointment)|"
+    r"schedule\s+(?:a|an|my)?\s*(?:visit|appointment|doctor|clinic)|"
+    r"queue\s*(?:slot|token)|send\s+(?:this\s+|summary\s+)?to\s+(?:the\s+)?clinic|receptionist|"
+    r"see\s+(?:a|the)\s+doctor|visit\s+(?:a|the)\s+(?:clinic|doctor)|"
+    r"doctor\s+ko\s+dikh(?:ana|vana)|clinic\s+(?:jana|bhejo|slot|token|summary)|"
+    r"token\s+(?:chahiye|book|do))\b|"
+    r"(?:अपॉइंटमेंट|डॉक्टर\s+को\s+दिखाना|दिखाना\s+है|क्लिनिक\s+(?:भेज|टोकन|स्लॉट)|रिसेप्शनिस्ट|"
+    r"डॉक्टरांना\s+दाखवायचे|क्लिनिकला\s+दाखवायचे|टोकन|"
+    r"అపాయింట్[‌ ]?మెంట్|డాక్టర్[‌ ]?ను\s+కలవాలి|క్లినిక్\s*స్లాట్|టోకెన్)",
+    re.I,
+)
+
 
 class ClinicIntakeService:
+    @staticmethod
+    def has_appointment_intent(text: str) -> bool:
+        """Return True only when the user explicitly requests a clinic visit, doctor booking, or queue slot."""
+        return bool(text and _APPOINTMENT_INTENT_RE.search(text))
+
     @staticmethod
     def build_intake_state(
         turns: List[Dict[str, str]],
@@ -71,10 +89,29 @@ class ClinicIntakeService:
         style_hint: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Deterministically extracts structured clinic intake details strictly from active session turns.
+        Extracts structured clinic intake details only when the patient asks for
+        a clinic appointment / doctor visit; otherwise returns general Q&A state.
         """
         user_texts = [t["content"] for t in turns if t.get("role") == "user" and t.get("content")]
         combined_text = " . ".join(user_texts)
+
+        if not ClinicIntakeService.has_appointment_intent(combined_text):
+            return {
+                "appointment_requested": False,
+                "patient_label": "Self",
+                "age": None,
+                "chief_complaints": "",
+                "symptoms_list": [],
+                "duration": None,
+                "medications_mentioned": "",
+                "verified_allergies": session_allergies or [],
+                "session_history": session_history or [],
+                "missing_fields": [],
+                "intake_stage": "qa",
+                "ready_for_summary": False,
+                "patient_summary": "",
+                "receptionist_summary": "",
+            }
 
         patient_label = "Self"
         for pat, label in _RELATION_PATTERNS:
@@ -188,6 +225,7 @@ class ClinicIntakeService:
         receptionist_summary = " | ".join(receptionist_parts)
 
         return {
+            "appointment_requested": True,
             "patient_label": patient_label,
             "age": age,
             "chief_complaints": complaints_text,

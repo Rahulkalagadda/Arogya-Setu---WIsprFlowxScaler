@@ -1,3 +1,5 @@
+import base64
+import asyncio
 import datetime
 import json
 import re
@@ -11,7 +13,7 @@ from ..services.ai_service import AIService
 from ..services.guardrail_service import GuardrailService
 from ..services.memory_service import MemoryService
 from ..services.reminder_service import ReminderService
-from ..services.voice_service import WisprMedicalCleaner, IndicSTTService, _indian_phonetic_cleanup
+from ..services.voice_service import WisprMedicalCleaner, IndicSTTService, IndicTTSService, _indian_phonetic_cleanup
 from ..services.intake_service import ClinicIntakeService
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
@@ -34,6 +36,7 @@ class ChatRequest(BaseModel):
     district: Optional[str] = None
     state: Optional[str] = None
     is_voice_mode: Optional[bool] = False
+    voice_preference: Optional[str] = "auto"
 
     @property
     def effective_user_id(self) -> str:
@@ -54,8 +57,36 @@ class ChatResponse(BaseModel):
     emergency_facility: Optional[Dict[str, Any]] = None
     intake_summary: Optional[Dict[str, Any]] = None
     clinic_handoff: Optional[Dict[str, Any]] = None
+    tts_audio_b64: Optional[str] = None
+    tts_content_type: Optional[str] = None
+    tts_engine: Optional[str] = None
     episode_id: Optional[str] = None
     episode_title: Optional[str] = None
+
+
+async def _synthesize_inline_tts(text: str, lang_code: str, voice_pref: str = "auto") -> Dict[str, Optional[str]]:
+    """Synthesize spoken voice bytes inline so client plays immediately without a second HTTP round-trip."""
+    if not text or not text.strip():
+        return {}
+    try:
+        res = await asyncio.wait_for(
+            IndicTTSService.synthesize(
+                text=text,
+                language=lang_code or "auto",
+                emotion="calm",
+                voice_preference=voice_pref or "auto",
+            ),
+            timeout=4.5,
+        )
+        if res and "audio_bytes" in res and res["audio_bytes"]:
+            return {
+                "tts_audio_b64": base64.b64encode(res["audio_bytes"]).decode("ascii"),
+                "tts_content_type": res.get("content_type", "audio/mpeg"),
+                "tts_engine": res.get("engine", "neural_indic_tts"),
+            }
+    except Exception:
+        pass
+    return {}
 
 
 def _lang_name_to_code(lang: str) -> str:
@@ -140,10 +171,10 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
         db.commit()
         return new_ep.id, new_ep.title
 
-    # 1.5 Phonetic medical normalization (<1ms) + language resolution BEFORE LLM reasoning
+    # 1.5 Fast deterministic phonetic medical normalization (<1ms) + language resolution BEFORE LLM reasoning
     fast_cleaned, _ = _indian_phonetic_cleanup(request.message.strip())
     pre_style_hint = request.style_hint or WisprMedicalCleaner.detect_code_switched_style(fast_cleaned)
-    cleaned_message = await WisprMedicalCleaner.clean_transcript(fast_cleaned, request.language) if is_voice else fast_cleaned
+    cleaned_message = fast_cleaned
 
     req_lang_code = _lang_name_to_code(request.language)
     detected_code = IndicSTTService.detect_language_code(
@@ -255,6 +286,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
         )
         db.add(chat_log)
         db.commit()
+        inline_tts = await _synthesize_inline_tts(sos_response, eff_lang_code, request.voice_preference or "auto") if is_voice else {}
 
         return ChatResponse(
             response=sos_response,
@@ -266,6 +298,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
             emergency_facility=candidate_facility,
             episode_id=active_ep_id,
             episode_title=active_ep_title,
+            **inline_tts,
         )
 
     # 3.5 Fetch active-session-ONLY conversation history before clarification & intake checks
@@ -289,6 +322,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
         )
         if meaningful_count < 2 and not is_short_valid_reply:
             clarification = IndicSTTService.get_clarification_question(eff_lang_code)
+            inline_tts = await _synthesize_inline_tts(clarification, eff_lang_code, request.voice_preference or "auto")
             return ChatResponse(
                 response=clarification,
                 cleaned_message=cleaned_message,
@@ -298,6 +332,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
                 needs_clarification=True,
                 episode_id=active_ep_id,
                 episode_title=active_ep_title,
+                **inline_tts,
             )
 
     # 4. Scheduled Alert / Health Reminder Check (when not voice intake or explicit reminder)
@@ -469,9 +504,10 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
     )
     db.commit()
 
-    # 9. If voice user confirmed the readback summary, dispatch ClinicHandoff to receptionist queue!
+    # 9. Only dispatch ClinicHandoff or expose appointment summary when user requested clinic/appointment
+    appointment_requested = bool(is_voice and intake_state and intake_state.get("appointment_requested"))
     clinic_handoff_payload = None
-    if is_voice and intake_state and intake_state.get("intake_stage") == "confirmed":
+    if appointment_requested and intake_state.get("intake_stage") == "confirmed":
         existing_handoff = db.query(ClinicHandoff).filter(ClinicHandoff.session_id == active_ep_id).first()
         if not existing_handoff:
             existing_handoff = ClinicHandoff(
@@ -508,18 +544,25 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
             "clinic_name": existing_handoff.clinic_name,
         }
 
+    inline_tts = (
+        await _synthesize_inline_tts(ai_response, eff_lang_code, request.voice_preference or "auto")
+        if is_voice
+        else {}
+    )
+
     return ChatResponse(
         response=ai_response,
         cleaned_message=cleaned_message,
         detected_language=eff_lang_code,
         actions=["CLINIC_HANDOFF_SENT"] if clinic_handoff_payload else [],
-        category="CLINIC_INTAKE" if is_voice else "HEALTH_QUERY",
+        category="CLINIC_INTAKE" if appointment_requested else "HEALTH_QUERY",
         is_emergency=False,
         pending_memory=pending_memory,
-        intake_summary=intake_state,
+        intake_summary=intake_state if appointment_requested else None,
         clinic_handoff=clinic_handoff_payload,
         episode_id=active_ep_id,
         episode_title=active_ep_title,
+        **inline_tts,
     )
 
 

@@ -1,6 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { chatService, voiceService } from '../services/api';
 import { toast } from 'sonner';
+import {
+  clearActiveAudioElement,
+  setActiveAudioElement,
+  stopAllSpokenAudio,
+} from '../utils/audioPlaybackManager';
 
 export type ConversationalStatus =
   | 'idle'
@@ -21,6 +26,7 @@ export interface VoiceTurn {
 }
 
 export interface IntakeSummary {
+  appointment_requested?: boolean;
   patient_label: string;
   age?: string | null;
   chief_complaints: string;
@@ -62,6 +68,9 @@ export interface VoiceAIResponseResult {
   emergencyFacility?: any;
   intakeSummary?: IntakeSummary | null;
   clinicHandoff?: ClinicHandoffRecord | null;
+  ttsAudioB64?: string | null;
+  ttsContentType?: string | null;
+  ttsEngine?: string | null;
 }
 
 interface UseConversationalVoiceProps {
@@ -78,13 +87,13 @@ interface UseConversationalVoiceProps {
 }
 
 const AWAAZ_GREETING_EN_HI =
-  'Namaste! Main SevaSetu AI hoon. Aap Hindi, Marathi, Telugu ya Indian English mein baat kar sakte hain. Aaj aapko kya health help chahiye?';
+  'Namaste! Main SevaSetu hoon. Aaj kaise madad kar sakti hoon?';
 
 const WELCOME_GREETINGS: Record<string, string> = {
   auto: AWAAZ_GREETING_EN_HI,
-  hi: 'नमस्ते! मैं सेवासेतु एआई हूँ। आप अपनी या परिवार की सेहत के बारे में बताइए, मैं क्लिनिक के लिए साफ जानकारी तैयार करूँगी।',
-  mr: 'नमस्कार! मी सेवासेतू एआय आहे. तुमची किंवा कुटुंबाची लक्षणे सांगा, मी क्लिनिकसाठी स्पष्ट माहिती तयार करते.',
-  te: 'నమస్కారం! నేను సేవాసేతు ఏఐ. మీ ఆరోగ్య సమస్య లేదా లక్షణాలు చెప్పండి, క్లినిక్ కోసం స్పష్టమైన వివరాలు సిద్ధం చేస్తాను.',
+  hi: 'नमस्ते! मैं सेवासेतु हूँ। बताइए, आज क्या मदद करूँ?',
+  mr: 'नमस्कार! मी सेवासेतू आहे. बोला, आज कशी मदत करू?',
+  te: 'నమస్కారం! నేను సేవాసేతు. చెప్పండి, ఈ రోజు ఎలా సహాయం చేయగలను?',
   ta: 'வணக்கம்! நான் சேவாசேது ஏஐ. உங்கள் அறிகுறிகளைச் சொல்லுங்கள், மருத்துவமனைக்குத் தேவையான சுருக்கத்தைத் தயார் செய்கிறேன்.',
   bn: 'নমস্কার! আমি সেবাসেতু এআই। আপনার বা পরিবারের উপসর্গগুলো বলুন, আমি ক্লিনিকের জন্য স্পষ্ট সারাংশ তৈরি করে দেব।',
   gu: 'નમસ્તે! હું સેવાસેતુ એઆઈ છું. તમારા લક્ષણો જણાવો, હું ક્લિનિક માટે સ્પષ્ટ સારાંશ તૈયાર કરીશ.',
@@ -217,6 +226,8 @@ export const useConversationalVoice = ({
   const voiceSessionIdRef = useRef<string>(`ep_voice_${Date.now()}`);
   const turnStartTimeRef = useRef<number | null>(null);
   const speechTokenRef = useRef<number>(0);
+  const sessionGenerationRef = useRef<number>(0);
+  const greetingFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const setVoicePreference = useCallback((pref: string) => {
     voicePreferenceRef.current = pref;
@@ -236,6 +247,7 @@ export const useConversationalVoice = ({
   const currentAudioUrlRef = useRef<string | null>(null);
   const ttsAbortControllerRef = useRef<AbortController | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const partialTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const silenceHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const processingGuardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playbackWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -243,10 +255,13 @@ export const useConversationalVoice = ({
 
   const speechDetectedRef = useRef<boolean>(false);
   const speechFrameCountRef = useRef<number>(0);
+  const bargeInFramesRef = useRef<number>(0);
+  const speakingStartedAtRef = useRef<number>(0);
+  const preRollBufferRef = useRef<Int16Array[]>([]);
   const isSpeakingRef = useRef<boolean>(false);
   const greetingPlayedRef = useRef<boolean>(false);
   const tickerRecognitionRef = useRef<any>(null);
-  const ambientNoiseFloorRef = useRef<number>(6);
+  const ambientNoiseFloorRef = useRef<number>(3);
 
   useEffect(() => {
     languageRef.current = language;
@@ -376,7 +391,7 @@ export const useConversationalVoice = ({
     }
   }, []);
 
-  const enterListeningState = useCallback(() => {
+  const enterListeningState = useCallback((preservePreRoll: boolean = false) => {
     if (!isSessionActiveRef.current) {
       updateStatus('idle');
       return;
@@ -386,11 +401,19 @@ export const useConversationalVoice = ({
       setAudioLevel(0);
       return;
     }
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+    if (!preservePreRoll && wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ action: 'reset' }));
     }
-    speechDetectedRef.current = false;
-    speechFrameCountRef.current = 0;
+    if (partialTimerRef.current) {
+      clearInterval(partialTimerRef.current);
+      partialTimerRef.current = null;
+    }
+    bargeInFramesRef.current = 0;
+    if (!preservePreRoll) {
+      speechDetectedRef.current = false;
+      speechFrameCountRef.current = 0;
+      preRollBufferRef.current = [];
+    }
     updateTranscript('');
     if (isMutedRef.current) {
       stopInterimTicker();
@@ -420,31 +443,26 @@ export const useConversationalVoice = ({
       ttsAbortControllerRef.current = null;
     }
     if (currentAudioRef.current) {
-      try {
-        currentAudioRef.current.onended = null;
-        currentAudioRef.current.onerror = null;
-        currentAudioRef.current.pause();
-        currentAudioRef.current.currentTime = 0;
-      } catch {}
       currentAudioRef.current = null;
     }
     if (currentAudioUrlRef.current) {
-      URL.revokeObjectURL(currentAudioUrlRef.current);
       currentAudioUrlRef.current = null;
     }
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpokenAudio();
     isSpeakingRef.current = false;
   }, []);
 
   // Fallback Web Speech Synthesis strictly prioritizing Indian voices (zero US/UK accents)
   const fallbackBrowserSpeech = useCallback(
     (textToSpeak: string, activeLang: string, token: number) => {
+      if (speechTokenRef.current !== token) return;
+      stopAllSpokenAudio();
       setTtsEngine('browser_indic_speech');
 
+      let finished = false;
       const finishAfterEchoCooldown = () => {
-        if (speechTokenRef.current !== token) return;
+        if (finished || speechTokenRef.current !== token) return;
+        finished = true;
         if (playbackWatchdogRef.current) {
           clearTimeout(playbackWatchdogRef.current);
           playbackWatchdogRef.current = null;
@@ -475,11 +493,10 @@ export const useConversationalVoice = ({
 
       // Never speak using a US/UK default accent if the browser explicitly loaded only non-Indian voices
       if (voices.length > 0 && !voice) {
-        playbackWatchdogRef.current = setTimeout(finishAfterEchoCooldown, 1100);
+        playbackWatchdogRef.current = setTimeout(finishAfterEchoCooldown, 900);
         return;
       }
 
-      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
       utterance.lang = INDIC_SPEECH_LOCALES[baseLang] || 'en-IN';
       utterance.rate = 1.0;
@@ -496,6 +513,7 @@ export const useConversationalVoice = ({
       playbackWatchdogRef.current = setTimeout(finishAfterEchoCooldown, estMs);
 
       try {
+        speakingStartedAtRef.current = performance.now();
         window.speechSynthesis.speak(utterance);
       } catch {
         finishAfterEchoCooldown();
@@ -504,9 +522,14 @@ export const useConversationalVoice = ({
     [enterListeningState, updateStatus]
   );
 
-  // Speak AI response or greeting using progressive Indian Neural TTS + 220ms echo guard
+  // Speak AI response or greeting using single-channel Indian Neural TTS + 220ms echo guard
   const speakResponse = useCallback(
-    async (rawText: string, langOverride?: string, isGreetingTurn: boolean = false) => {
+    async (
+      rawText: string,
+      langOverride?: string,
+      isGreetingTurn: boolean = false,
+      inlineAudio?: { b64?: string | null; contentType?: string | null; engine?: string | null }
+    ) => {
       const activeLang = langOverride || languageRef.current;
 
       if (!rawText || !rawText.trim()) {
@@ -531,23 +554,34 @@ export const useConversationalVoice = ({
         .trim();
 
       const pref = voicePreferenceRef.current;
-      const streamUrl = voiceService.getStreamTtsUrl(cleanText, activeLang, pref);
-      const audio = new Audio(streamUrl);
-      currentAudioRef.current = audio;
       setTtsEngine(pref === 'svara' ? 'svara_tts' : 'neural_indic_tts');
 
-      let settledFallback = false;
+      const abortCtrl = new AbortController();
+      ttsAbortControllerRef.current = abortCtrl;
+      const fetchTimeout = setTimeout(() => {
+        try {
+          abortCtrl.abort();
+        } catch {}
+      }, 9000);
 
-      const handlePlaybackDone = () => {
-        if (speechTokenRef.current !== myToken) return;
+      let startedAudio = false;
+      let doneHandled = false;
+
+      const handlePlaybackDone = (playedAudio?: HTMLAudioElement) => {
+        if (doneHandled || speechTokenRef.current !== myToken) return;
+        doneHandled = true;
         if (playbackWatchdogRef.current) {
           clearTimeout(playbackWatchdogRef.current);
           playbackWatchdogRef.current = null;
         }
-        if (currentAudioRef.current === audio) {
-          currentAudioRef.current = null;
+        if (playedAudio) {
+          clearActiveAudioElement(playedAudio);
+          if (currentAudioRef.current === playedAudio) {
+            currentAudioRef.current = null;
+          }
         }
-        // Strict 220ms echo guard cooldown before turning mic orb emerald
+        currentAudioUrlRef.current = null;
+        // Strict 220ms echo guard cooldown before turning mic emerald
         echoCooldownTimerRef.current = setTimeout(() => {
           if (speechTokenRef.current !== myToken) return;
           isSpeakingRef.current = false;
@@ -559,75 +593,96 @@ export const useConversationalVoice = ({
         }, 220);
       };
 
-      const runBlobOrBrowserFallback = async () => {
-        if (settledFallback || !isSessionActiveRef.current || speechTokenRef.current !== myToken) return;
-        settledFallback = true;
-        if (playbackWatchdogRef.current) {
-          clearTimeout(playbackWatchdogRef.current);
-          playbackWatchdogRef.current = null;
-        }
-        const abortCtrl = new AbortController();
-        ttsAbortControllerRef.current = abortCtrl;
-        try {
-          const synthRes = await voiceService.synthesizeSpeech(
+      try {
+        let synthRes: { audioUrl?: string; fallback: boolean; engine: string };
+
+        if (inlineAudio?.b64) {
+          const binary = atob(inlineAudio.b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: inlineAudio.contentType || 'audio/mpeg' });
+          clearTimeout(fetchTimeout);
+          synthRes = {
+            audioUrl: URL.createObjectURL(blob),
+            fallback: false,
+            engine: inlineAudio.engine || 'neural_indic_tts',
+          };
+        } else {
+          synthRes = await voiceService.synthesizeSpeech(
             cleanText,
             activeLang,
             'calm',
             pref,
             abortCtrl.signal
           );
-          if (!isSessionActiveRef.current || speechTokenRef.current !== myToken) {
-            isSpeakingRef.current = false;
-            return;
-          }
-          if (!synthRes.fallback && synthRes.audioUrl) {
-            setTtsEngine(synthRes.engine || 'neural_indic_tts');
-            currentAudioUrlRef.current = synthRes.audioUrl;
-            const blobAudio = new Audio(synthRes.audioUrl);
-            currentAudioRef.current = blobAudio;
-            blobAudio.onended = () => {
-              if (currentAudioUrlRef.current) {
-                URL.revokeObjectURL(currentAudioUrlRef.current);
-                currentAudioUrlRef.current = null;
-              }
-              currentAudioRef.current = null;
-              handlePlaybackDone();
-            };
-            blobAudio.onerror = () => {
-              if (speechTokenRef.current === myToken) {
-                fallbackBrowserSpeech(cleanText, activeLang, myToken);
-              }
-            };
-            await blobAudio.play();
-            return;
-          }
-        } catch (err: any) {
-          if (err?.name !== 'AbortError') {
-            console.warn('Backend TTS blob fallback failed:', err);
-          }
+          clearTimeout(fetchTimeout);
         }
-        if (speechTokenRef.current === myToken) {
-          fallbackBrowserSpeech(cleanText, activeLang, myToken);
+
+        if (!isSessionActiveRef.current || speechTokenRef.current !== myToken) {
+          if (synthRes.audioUrl) {
+            try {
+              URL.revokeObjectURL(synthRes.audioUrl);
+            } catch {}
+          }
+          return;
         }
-      };
 
-      audio.onended = handlePlaybackDone;
-      audio.onerror = () => {
-        void runBlobOrBrowserFallback();
-      };
+        if (!synthRes.fallback && synthRes.audioUrl) {
+          setTtsEngine(synthRes.engine || 'neural_indic_tts');
+          const audio = new Audio(synthRes.audioUrl);
+          setActiveAudioElement(audio, synthRes.audioUrl);
+          currentAudioRef.current = audio;
+          currentAudioUrlRef.current = synthRes.audioUrl;
 
-      // Watchdog if streaming URL hangs > 12s without starting or ending
-      playbackWatchdogRef.current = setTimeout(() => {
-        if (speechTokenRef.current === myToken && isSpeakingRef.current) {
-          void runBlobOrBrowserFallback();
+          audio.onplaying = () => {
+            startedAudio = true;
+            speakingStartedAtRef.current = performance.now();
+            bargeInFramesRef.current = 0;
+            if (playbackWatchdogRef.current) {
+              clearTimeout(playbackWatchdogRef.current);
+              playbackWatchdogRef.current = null;
+            }
+          };
+
+          audio.onended = () => handlePlaybackDone(audio);
+
+          audio.onerror = () => {
+            if (speechTokenRef.current !== myToken) return;
+            clearActiveAudioElement(audio);
+            if (!startedAudio) {
+              fallbackBrowserSpeech(cleanText, activeLang, myToken);
+            } else {
+              handlePlaybackDone(audio);
+            }
+          };
+
+          // Only guard initial playback start (cancelled immediately when audio.onplaying fires)
+          playbackWatchdogRef.current = setTimeout(() => {
+            if (!startedAudio && speechTokenRef.current === myToken && isSpeakingRef.current) {
+              clearActiveAudioElement(audio);
+              fallbackBrowserSpeech(cleanText, activeLang, myToken);
+            }
+          }, 5000);
+
+          await audio.play();
+          return;
         }
-      }, 12000);
+      } catch (err: any) {
+        clearTimeout(fetchTimeout);
+        if (err?.name === 'AbortError' && speechTokenRef.current !== myToken) {
+          return;
+        }
+        if (err?.name !== 'AbortError') {
+          console.warn('TTS synthesis/playback issue, falling back cleanly:', err);
+        }
+      } finally {
+        clearTimeout(fetchTimeout);
+      }
 
-      try {
-        await audio.play();
-      } catch (err) {
-        console.warn('Progressive TTS stream autoplay/network issue, falling back:', err);
-        await runBlobOrBrowserFallback();
+      if (!startedAudio && isSessionActiveRef.current && speechTokenRef.current === myToken) {
+        fallbackBrowserSpeech(cleanText, activeLang, myToken);
       }
     },
     [enterListeningState, fallbackBrowserSpeech, stopAudioPlayback, stopInterimTicker, updateStatus]
@@ -653,6 +708,11 @@ export const useConversationalVoice = ({
         clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = null;
       }
+      if (partialTimerRef.current) {
+        clearInterval(partialTimerRef.current);
+        partialTimerRef.current = null;
+      }
+      preRollBufferRef.current = [];
       stopInterimTicker();
       setAudioLevel(0);
       if (statusRef.current === 'listening') {
@@ -687,10 +747,19 @@ export const useConversationalVoice = ({
 
   // Clean up all hardware & network resources
   const cleanupHardware = useCallback(() => {
+    if (greetingFallbackTimerRef.current) {
+      clearTimeout(greetingFallbackTimerRef.current);
+      greetingFallbackTimerRef.current = null;
+    }
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
+    if (partialTimerRef.current) {
+      clearInterval(partialTimerRef.current);
+      partialTimerRef.current = null;
+    }
+    preRollBufferRef.current = [];
     if (silenceHintTimerRef.current) {
       clearTimeout(silenceHintTimerRef.current);
       silenceHintTimerRef.current = null;
@@ -744,6 +813,7 @@ export const useConversationalVoice = ({
       const response = await chatService.sendMessage(userPrompt, userId, langName, sessionId, undefined, true, {
         sessionId,
         styleHint: styleHint || undefined,
+        voicePreference: voicePreferenceRef.current,
       });
       if (!response?.response) return null;
       return {
@@ -754,6 +824,9 @@ export const useConversationalVoice = ({
         emergencyFacility: response.emergency_facility || null,
         intakeSummary: response.intake_summary || null,
         clinicHandoff: response.clinic_handoff || null,
+        ttsAudioB64: response.tts_audio_b64 || null,
+        ttsContentType: response.tts_content_type || null,
+        ttsEngine: response.tts_engine || null,
       };
     },
     [userId]
@@ -843,8 +916,8 @@ export const useConversationalVoice = ({
               setEmergencyFacility(normalized.emergencyFacility);
             }
           }
-          if (normalized.intakeSummary) {
-            setIntakeSummary(normalized.intakeSummary);
+          if (normalized.intakeSummary !== undefined) {
+            setIntakeSummary(normalized.intakeSummary || null);
           }
           if (normalized.clinicHandoff) {
             setClinicHandoff(normalized.clinicHandoff);
@@ -857,7 +930,11 @@ export const useConversationalVoice = ({
             elapsedMs,
             normalized.isEmergency
           );
-          await speakResponse(normalized.text, effectiveReplyLang, false);
+          await speakResponse(normalized.text, effectiveReplyLang, false, {
+            b64: normalized.ttsAudioB64,
+            contentType: normalized.ttsContentType,
+            engine: normalized.ttsEngine,
+          });
         } else {
           turnStartTimeRef.current = null;
           enterListeningState();
@@ -897,10 +974,7 @@ export const useConversationalVoice = ({
       turnStartTimeRef.current = performance.now();
       updateStatus('processing');
 
-      const wispr = await voiceService.wisprCleanDetailed(cleanedRaw, explicitLang || languageRef.current);
-      await processFinalUserPrompt(wispr.cleaned, explicitLang || languageRef.current, {
-        styleHint: wispr.style_hint,
-      });
+      await processFinalUserPrompt(cleanedRaw, explicitLang || languageRef.current);
     },
     [processFinalUserPrompt, stopAudioPlayback, stopInterimTicker, updateStatus]
   );
@@ -913,9 +987,13 @@ export const useConversationalVoice = ({
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
+    if (partialTimerRef.current) {
+      clearInterval(partialTimerRef.current);
+      partialTimerRef.current = null;
+    }
 
     const capturedInterim = transcriptRef.current.trim();
-    const hadRealFrames = speechFrameCountRef.current >= 2;
+    const hadRealFrames = speechFrameCountRef.current >= 1 || speechDetectedRef.current;
 
     // Discard empty or sub-threshold fan-noise clips silently without calling backend AI
     if (!hadRealFrames && !capturedInterim) {
@@ -924,6 +1002,7 @@ export const useConversationalVoice = ({
       }
       speechDetectedRef.current = false;
       speechFrameCountRef.current = 0;
+      preRollBufferRef.current = [];
       showSubtleSilenceHint();
       return;
     }
@@ -933,7 +1012,13 @@ export const useConversationalVoice = ({
     updateStatus('processing');
 
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ action: 'finish', interim_text: capturedInterim }));
+      const targetWs = wsRef.current;
+      // Short 20ms flush ensures final PCM frame arrives before finish command
+      setTimeout(() => {
+        if (targetWs.readyState === WebSocket.OPEN) {
+          targetWs.send(JSON.stringify({ action: 'finish', interim_text: capturedInterim }));
+        }
+      }, 20);
 
       processingGuardTimerRef.current = setTimeout(async () => {
         if (
@@ -944,6 +1029,9 @@ export const useConversationalVoice = ({
           console.warn('STT response timeout; recovering with interim transcript');
           if (capturedInterim) {
             const wispr = await voiceService.wisprCleanDetailed(capturedInterim, languageRef.current);
+            if (statusRef.current !== 'processing' || !isSessionActiveRef.current || processingLockRef.current) {
+              return;
+            }
             await processFinalUserPrompt(wispr.cleaned, languageRef.current, {
               styleHint: wispr.style_hint,
             });
@@ -1029,6 +1117,7 @@ export const useConversationalVoice = ({
   // Connect WebSocket, Audio Hardware, and speak instant SevaSetu Awaaz greeting
   const startConversation = useCallback(
     async (langOverride?: string, greetOnStart: boolean = true) => {
+      const mySessionGen = ++sessionGenerationRef.current;
       const activeLang = langOverride || languageRef.current;
       languageRef.current = activeLang;
       setDetectedLanguage(activeLang);
@@ -1076,12 +1165,23 @@ export const useConversationalVoice = ({
             autoGainControl: true,
           },
         });
+        if (mySessionGen !== sessionGenerationRef.current || !isSessionActiveRef.current) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
 
         const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
         const audioCtx = new AudioCtxClass();
         if (audioCtx.state === 'suspended') {
           await audioCtx.resume();
+        }
+        if (mySessionGen !== sessionGenerationRef.current || !isSessionActiveRef.current) {
+          try {
+            await audioCtx.close();
+          } catch {}
+          stream.getTracks().forEach((t) => t.stop());
+          return;
         }
         audioContextRef.current = audioCtx;
         const hardwareSampleRate = audioCtx.sampleRate || 48000;
@@ -1095,8 +1195,14 @@ export const useConversationalVoice = ({
         wsRef.current = ws;
 
         const triggerGreetingOnce = () => {
-          if (!isSessionActiveRef.current || greetingPlayedRef.current) return;
+          if (mySessionGen !== sessionGenerationRef.current || !isSessionActiveRef.current || greetingPlayedRef.current) {
+            return;
+          }
           greetingPlayedRef.current = true;
+          if (greetingFallbackTimerRef.current) {
+            clearTimeout(greetingFallbackTimerRef.current);
+            greetingFallbackTimerRef.current = null;
+          }
           if (greetOnStart) {
             const greeting = WELCOME_GREETINGS[activeLang] || WELCOME_GREETINGS.auto;
             const greetLang = activeLang === 'auto' ? 'en' : activeLang;
@@ -1108,10 +1214,9 @@ export const useConversationalVoice = ({
         };
 
         // Ensure Greeting still starts quickly even if WS handshake takes >750ms
-        const greetingFallbackTimer = setTimeout(triggerGreetingOnce, 750);
+        greetingFallbackTimerRef.current = setTimeout(triggerGreetingOnce, 750);
 
         ws.onopen = () => {
-          clearTimeout(greetingFallbackTimer);
           triggerGreetingOnce();
         };
 
@@ -1142,7 +1247,6 @@ export const useConversationalVoice = ({
         };
 
         ws.onerror = () => {
-          clearTimeout(greetingFallbackTimer);
           console.warn('Voice WebSocket connection failed; using hybrid interim fallback');
           if (isSessionActiveRef.current && !greetingPlayedRef.current) {
             triggerGreetingOnce();
@@ -1151,56 +1255,133 @@ export const useConversationalVoice = ({
           }
         };
 
-        // Adaptive low-latency 16kHz Int16 mono PCM streaming + 850ms end-of-speech VAD
+        // Adaptive 16kHz Int16 mono PCM streaming with ~600ms pre-roll, voice barge-in while speaking, and hysteresis VAD
         processor.onaudioprocess = (e) => {
-          if (
-            isSpeakingRef.current ||
-            isMutedRef.current ||
-            statusRef.current === 'greeting' ||
-            statusRef.current !== 'listening'
-          ) {
-            return;
-          }
+          if (isMutedRef.current) return;
 
           const inputData = e.inputBuffer.getChannelData(0);
-
           let sum = 0;
           for (let i = 0; i < inputData.length; i++) {
             sum += inputData[i] * inputData[i];
           }
           const rms = Math.sqrt(sum / inputData.length);
-          const normalizedLevel = Math.min(100, Math.round(rms * 500));
+          const normalizedLevel = Math.min(100, Math.round(rms * 580));
+          const pcm16 = downsampleTo16k(inputData, hardwareSampleRate);
+
+          // Automatic voice barge-in while AI is greeting or speaking
+          if (
+            isSpeakingRef.current ||
+            statusRef.current === 'speaking' ||
+            statusRef.current === 'greeting'
+          ) {
+            const roll = preRollBufferRef.current;
+            roll.push(pcm16);
+            if (roll.length > 14) roll.shift();
+
+            const elapsedPlayMs = performance.now() - speakingStartedAtRef.current;
+            const bargeThreshold = Math.max(15, ambientNoiseFloorRef.current + 11);
+            if (elapsedPlayMs > 450 && normalizedLevel > bargeThreshold) {
+              bargeInFramesRef.current += 1;
+              if (bargeInFramesRef.current >= 3) {
+                bargeInFramesRef.current = 0;
+                stopAudioPlayback();
+                isMutedRef.current = false;
+                setIsMutedState(false);
+                speechDetectedRef.current = true;
+                speechFrameCountRef.current = 3;
+                enterListeningState(true);
+                setAudioLevel(normalizedLevel);
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ action: 'reset' }));
+                  for (const preChunk of preRollBufferRef.current) {
+                    ws.send(preChunk.buffer);
+                  }
+                  preRollBufferRef.current = [];
+                }
+                if (!partialTimerRef.current) {
+                  partialTimerRef.current = setInterval(() => {
+                    if (
+                      speechDetectedRef.current &&
+                      statusRef.current === 'listening' &&
+                      !isSpeakingRef.current &&
+                      ws.readyState === WebSocket.OPEN
+                    ) {
+                      ws.send(JSON.stringify({ action: 'partial', interim_text: transcriptRef.current }));
+                    }
+                  }, 1350);
+                }
+              }
+            } else {
+              bargeInFramesRef.current = Math.max(0, bargeInFramesRef.current - 1);
+            }
+            return;
+          }
+
+          if (statusRef.current !== 'listening') {
+            return;
+          }
+
           setAudioLevel(normalizedLevel);
+
+          const speechThreshold = Math.max(3.5, ambientNoiseFloorRef.current + 3.0);
+          const holdThreshold = Math.max(2.5, ambientNoiseFloorRef.current + 2.0);
 
           if (!speechDetectedRef.current) {
             ambientNoiseFloorRef.current = Math.min(
-              ambientNoiseFloorRef.current * 0.92 + normalizedLevel * 0.08,
-              18
+              ambientNoiseFloorRef.current * 0.94 + normalizedLevel * 0.06,
+              10
             );
+            const roll = preRollBufferRef.current;
+            roll.push(pcm16);
+            if (roll.length > 14) roll.shift();
           }
 
-          const pcm16 = downsampleTo16k(inputData, hardwareSampleRate);
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(pcm16.buffer);
-          }
+          const activeThreshold = speechDetectedRef.current ? holdThreshold : speechThreshold;
 
-          const speechThreshold = Math.max(9, ambientNoiseFloorRef.current + 6);
-
-          if (normalizedLevel > speechThreshold) {
+          if (normalizedLevel > activeThreshold) {
             speechFrameCountRef.current += 1;
-            if (speechFrameCountRef.current >= 2) {
+            const shouldActivate =
+              !speechDetectedRef.current &&
+              (speechFrameCountRef.current >= 2 || normalizedLevel > speechThreshold + 3.5);
+
+            if (shouldActivate) {
               speechDetectedRef.current = true;
               setSilenceHint(null);
+              if (ws.readyState === WebSocket.OPEN) {
+                for (const preChunk of preRollBufferRef.current) {
+                  ws.send(preChunk.buffer);
+                }
+                preRollBufferRef.current = [];
+                ws.send(pcm16.buffer);
+              }
+              if (!partialTimerRef.current) {
+                partialTimerRef.current = setInterval(() => {
+                  if (
+                    speechDetectedRef.current &&
+                    statusRef.current === 'listening' &&
+                    !isSpeakingRef.current &&
+                    ws.readyState === WebSocket.OPEN
+                  ) {
+                    ws.send(JSON.stringify({ action: 'partial', interim_text: transcriptRef.current }));
+                  }
+                }, 1350);
+              }
+            } else if (speechDetectedRef.current && ws.readyState === WebSocket.OPEN) {
+              ws.send(pcm16.buffer);
             }
+
             if (silenceTimerRef.current) {
               clearTimeout(silenceTimerRef.current);
               silenceTimerRef.current = null;
             }
           } else if (speechDetectedRef.current) {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(pcm16.buffer);
+            }
             if (!silenceTimerRef.current) {
               silenceTimerRef.current = setTimeout(() => {
                 void triggerFinishSpeech();
-              }, 850);
+              }, 720);
             }
           }
         };
@@ -1237,6 +1418,7 @@ export const useConversationalVoice = ({
 
   // Stop entire conversational session
   const stopConversation = useCallback(() => {
+    sessionGenerationRef.current += 1;
     isSessionActiveRef.current = false;
     isMutedRef.current = false;
     micBlockedRef.current = false;

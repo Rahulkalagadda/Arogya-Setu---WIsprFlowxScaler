@@ -11,6 +11,7 @@ from ..config.settings import get_settings
 
 
 _GROQ_CLIENT_CACHE: Tuple[str, Optional[Groq]] = ("", None)
+_CLEANER_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
 
 
 def _is_real_key(key: Optional[str]) -> bool:
@@ -127,12 +128,15 @@ CRITICAL INSTRUCTIONS:
 
         try:
             current_settings = get_settings()
+            primary_model = (current_settings.AI_MODEL or "openai/gpt-oss-20b").strip()
+            if _CLEANER_MODEL_COOLDOWN_UNTIL.get(primary_model, 0.0) > time.monotonic():
+                return clean_input
             user_msg = f"Raw transcript: {clean_input}"
             if language:
                 user_msg += f"\nSpoken Language: {language}"
 
             kwargs: Dict[str, Any] = {
-                "model": current_settings.AI_MODEL,
+                "model": primary_model,
                 "messages": [
                     {"role": "system", "content": WisprMedicalCleaner.SYSTEM_PROMPT},
                     {"role": "user", "content": user_msg},
@@ -140,7 +144,7 @@ CRITICAL INSTRUCTIONS:
                 "temperature": 0.1,
                 "max_tokens": 350,
             }
-            if "gpt-oss" in (current_settings.AI_MODEL or "").lower():
+            if "gpt-oss" in primary_model.lower():
                 kwargs["reasoning_effort"] = "low"
 
             completion = client.chat.completions.create(**kwargs)
@@ -161,6 +165,8 @@ CRITICAL INSTRUCTIONS:
 
             return cleaned
         except Exception as e:
+            if "429" in str(e) or "rate_limit" in str(e).lower():
+                _CLEANER_MODEL_COOLDOWN_UNTIL[(get_settings().AI_MODEL or "openai/gpt-oss-20b").strip()] = time.monotonic() + 120.0
             print(f"⚠️ Wispr-style cleaner error: {e}. Falling back to raw transcript.")
             return clean_input
 
@@ -431,27 +437,56 @@ class IndicSTTService:
         return "en"
 
     @staticmethod
-    def has_speech_energy(pcm_bytes: bytes, min_rms: float = 110.0) -> bool:
+    def normalize_pcm_soft_gain(
+        pcm_bytes: bytes, target_rms: float = 2800.0, max_gain: float = 6.0
+    ) -> bytes:
+        """Apply clean soft gain boost when microphone recording level is quiet."""
+        if not pcm_bytes or len(pcm_bytes) < 640:
+            return pcm_bytes
+        num_samples = len(pcm_bytes) // 2
+        samples = struct.unpack(f"<{num_samples}h", pcm_bytes[: num_samples * 2])
+        sq_sum = 0.0
+        for s in samples:
+            sq_sum += s * s
+        rms = math.sqrt(sq_sum / max(1, num_samples))
+        if rms < 35.0 or rms >= target_rms:
+            return pcm_bytes
+
+        # Cap amplification cleanly relative to expected crest factor (~4.5x RMS) rather than single-sample pops
+        desired_gain = min(max_gain, target_rms / max(1.0, rms))
+        crest_safe_gain = 26000.0 / max(1.0, rms * 4.2)
+        gain = min(desired_gain, max(1.8, crest_safe_gain))
+        if gain <= 1.1:
+            return pcm_bytes
+
+        boosted = [
+            max(-32768, min(32767, int(round(s * gain))))
+            for s in samples
+        ]
+        return struct.pack(f"<{num_samples}h", *boosted)
+
+    @staticmethod
+    def has_speech_energy(pcm_bytes: bytes, min_rms: float = 65.0) -> bool:
         """
         Verify 16-bit PCM buffer contains modulated human speech energy rather than
         pure silence or steady flat room/fan noise.
         """
-        if not pcm_bytes or len(pcm_bytes) < 3200:
+        if not pcm_bytes or len(pcm_bytes) < 2400:
             return False
         num_samples = len(pcm_bytes) // 2
-        if num_samples < 1600:
+        if num_samples < 1200:
             return False
         samples = struct.unpack(f"<{num_samples}h", pcm_bytes[: num_samples * 2])
 
-        # Compute RMS across 100ms frames (1600 samples at 16kHz) to separate steady fan hum from speech
-        frame_size = 1600
+        # Compute RMS across 80ms frames (1280 samples at 16kHz) to separate steady fan hum from speech
+        frame_size = 1280
         frame_rms_list = []
         for start in range(0, num_samples - frame_size + 1, frame_size):
             sq = 0.0
-            for i in range(start, start + frame_size, 2):
+            for i in range(start, start + frame_size):
                 s = samples[i]
                 sq += s * s
-            frame_rms_list.append(math.sqrt(sq / (frame_size / 2)))
+            frame_rms_list.append(math.sqrt(sq / frame_size))
 
         if not frame_rms_list:
             return False
@@ -463,8 +498,8 @@ class IndicSTTService:
         if max_rms < min_rms:
             return False
 
-        # Steady fan hum has high median and very flat dynamic range (max / median < 1.25)
-        if median_rms > 60.0 and max_rms < 240.0 and (max_rms / max(1.0, median_rms)) < 1.25:
+        # Steady fan hum has moderate median and very flat dynamic range (max / median < 1.22)
+        if median_rms > 60.0 and max_rms < 240.0 and (max_rms / max(1.0, median_rms)) < 1.22:
             return False
 
         return True
@@ -477,15 +512,15 @@ class IndicSTTService:
         low = cleaned.lower().strip(" .!?,।")
         if cleaned.lower() in IndicSTTService.SILENCE_HALLUCINATIONS or low in IndicSTTService.SILENCE_HALLUCINATIONS:
             return ""
-        if len(cleaned) <= 2 and not re.search(r"[\u0900-\u0DFF0-9]", cleaned):
+        if len(cleaned) <= 1 and not re.search(r"[\u0900-\u0DFF0-9]", cleaned):
             return ""
         if segments:
             try:
                 seg_list = list(segments)
                 if seg_list and all(
-                    (getattr(seg, "no_speech_prob", None) if not isinstance(seg, dict) else seg.get("no_speech_prob", 0.0)) > 0.80
+                    (getattr(seg, "no_speech_prob", None) if not isinstance(seg, dict) else seg.get("no_speech_prob", 0.0)) > 0.92
                     for seg in seg_list
-                ) and len(cleaned.split()) <= 5:
+                ) and len(cleaned.split()) <= 3:
                     return ""
             except Exception:
                 pass
@@ -559,18 +594,29 @@ class IndicSTTService:
             "file": (filename or "audio.webm", audio_bytes),
             "model": "whisper-large-v3",
             "response_format": "verbose_json",
+            "temperature": 0.0,
         }
-        # Whisper supports pa/as/or better under auto or specific hint; only pass supported ISO-639-1 hints
+        prompt_by_lang = {
+            "en": "Indian medical consultation in Indian English. Terms: Paracetamol, Budesal, Montair-LC, Amoxicillin, Dolo-650, ABHA Card.",
+            "hi": "भारतीय स्वास्थ्य परामर्श। बुखार, खांसी, सिर दर्द, पैरासिटामोल, बुडेसल, अमॉक्सिसिलिन, मोंटेयर एलसी, आभा कार्ड।",
+            "mr": "मराठी आरोग्य तपासणी. ताप, सर्दी, खोकला, डोकेदुखी, पॅरासिटामॉल, बुडेसाल, डॉक्टरांचा सल्ला.",
+            "te": "తెలుగు ఆరోగ్య సంప్రదింపు. జ్వరం, దగ్గు, జలుబు, తలనొప్పి, పారాసిటమాల్, బుడెసాల్, డాక్టర్.",
+            "ta": "தமிழ் மருத்துவ ஆலோசனை. காய்ச்சல், இருமல், சளி, தலைவலி, பாராசிட்டமால்.",
+            "bn": "বাংলা স্বাস্থ্য পরামর্শ। জ্বর, কাশি, সর্দি, মাথাব্যথা, প্যারাসিটামল।",
+            "gu": "ગુજરાતી આરોગ્ય પરામર્શ. તાવ, ઉધરસ, શરદી, માથાનો દુખાવો, પેરાસીટામોલ.",
+            "kn": "ಕನ್ನಡ ಆರೋಗ್ಯ ಸಲಹೆ. ಜ್ವರ, ಕೆಮ್ಮು, ಶೀತ, ತಲೆನೋವು, ಪ್ಯಾರಾಸಿಟಮಾಲ್.",
+            "ml": "മലയാളം ആരോഗ്യ പരിശോധന. പനി, ചുമ, ജലദോഷം, തലവേദന, പാരസെറ്റമോൾ.",
+            "pa": "ਪੰਜਾਬੀ ਸਿਹਤ ਸਲਾਹ। ਬੁਖਾਰ, ਖੰਘ, ਜ਼ੁਕਾਮ, ਸਿਰ ਦਰਦ, ਪੈਰਾਸੀਟਾਮੋਲ।",
+            "ur": "طبی مشورہ۔ بخار، کھانسی، نزلہ، سر درد، پیراسیٹامول۔",
+        }
         whisper_explicit_langs = {"hi", "mr", "te", "ta", "bn", "gu", "kn", "ml", "ur", "en", "pa", "as"}
         if lang_code and lang_code in whisper_explicit_langs:
             kwargs["language"] = lang_code
-            if lang_code == "en":
-                kwargs["prompt"] = "Indian medical consultation in Indian English. Terms: Paracetamol, Budesal, Montair-LC, Amoxicillin, Dolo-650, ABHA Card."
-            else:
-                kwargs["prompt"] = "भारतीय स्वास्थ्य परामर्श। पैरासिटामोल, बुडेसल, अमॉक्सिसिलिन, मोंटेयर एलसी, आभा कार्ड।"
-        else:
-            # Strict Indian-languages-only prompt preserving native script
-            kwargs["prompt"] = "नमस्ते, मला, తెలుగు, தமிழ், বাংলা, ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, SevaSetu health checkup, Paracetamol, Budesal, Montair-LC."
+            kwargs["prompt"] = prompt_by_lang.get(
+                lang_code,
+                "SevaSetu health consultation: Paracetamol, Budesal, Montair-LC.",
+            )
+        # In Auto-Detect mode, keep prompt omitted so Whisper uses unbiased acoustic multilingual recognition
 
         transcription = client.audio.transcriptions.create(**kwargs)
         segments = getattr(transcription, "segments", None)
@@ -953,11 +999,17 @@ class IndicTTSService:
         return "".join(out)
 
     @staticmethod
-    def _resolve_indic_voice(lang_key: str, voice_preference: str) -> str:
+    def _resolve_indic_voice(lang_key: str, voice_preference: str, text_hint: str = "") -> str:
         pref = (voice_preference or "auto").lower()
+        effective_key = lang_key
+        # Use native Indian Hindi voice for Romanized Hinglish sentences so Hindi words sound authentic, not Westernized
+        if effective_key == "en" and text_hint:
+            words = set(re.findall(r"[a-zA-Z]+", text_hint.lower()))
+            if len(words.intersection(_HINGLISH_MARKERS)) >= 2:
+                effective_key = "hi"
         if pref in ("indian_male", "male", "prabhat", "madhur"):
-            return IndicTTSService.INDIC_MALE_VOICES.get(lang_key, "en-IN-PrabhatNeural")
-        return IndicTTSService.INDIC_FEMALE_VOICES.get(lang_key, "en-IN-NeerjaExpressiveNeural")
+            return IndicTTSService.INDIC_MALE_VOICES.get(effective_key, "en-IN-PrabhatNeural")
+        return IndicTTSService.INDIC_FEMALE_VOICES.get(effective_key, "en-IN-NeerjaExpressiveNeural")
 
     @staticmethod
     def _prepare_spoken_text_for_voice(clean_text: str, lang_key: str) -> str:
@@ -1026,7 +1078,7 @@ class IndicTTSService:
                 state["ws"] = ws
             return state["ws"]
 
-        cfg = edge_tts.Communicate(spoken_text, voice_name, rate="+0%", pitch="+0Hz").tts_config
+        cfg = edge_tts.Communicate(spoken_text, voice_name, rate="+3%", pitch="+0Hz").tts_config
         ssml_payload = ssml_headers_plus_data(connect_id(), date_to_string(), mkssml(cfg, spoken_text))
 
         async with state["lock"]:
@@ -1077,7 +1129,7 @@ class IndicTTSService:
         clean_text: str, lang_key: str, voice_preference: str = "auto"
     ) -> Optional[Dict[str, Any]]:
         try:
-            voice_name = IndicTTSService._resolve_indic_voice(lang_key, voice_preference)
+            voice_name = IndicTTSService._resolve_indic_voice(lang_key, voice_preference, text_hint=clean_text)
             spoken_text = IndicTTSService._prepare_spoken_text_for_voice(clean_text, lang_key)
             audio_buffer = bytearray()
             async for data in IndicTTSService._stream_edge_persistent(spoken_text, voice_name):
@@ -1096,9 +1148,9 @@ class IndicTTSService:
             try:
                 import edge_tts
 
-                voice_name = IndicTTSService._resolve_indic_voice(lang_key, voice_preference)
+                voice_name = IndicTTSService._resolve_indic_voice(lang_key, voice_preference, text_hint=clean_text)
                 spoken_text = IndicTTSService._prepare_spoken_text_for_voice(clean_text, lang_key)
-                communicate = edge_tts.Communicate(spoken_text, voice_name, rate="+0%", pitch="+0Hz")
+                communicate = edge_tts.Communicate(spoken_text, voice_name, rate="+3%", pitch="+0Hz")
                 audio_buffer = bytearray()
                 async for chunk in communicate.stream():
                     if chunk["type"] == "audio":
@@ -1147,10 +1199,10 @@ class IndicTTSService:
         cleaned = re.sub(r"https?://\S+", "", text)
         cleaned = re.sub(r"[*#_~`\[\]]", "", cleaned)
         cleaned = re.sub(r"(?m)^\s*[•\-]\s*", "", cleaned)
-        # Strip masked placeholder phone numbers & parenthetical clutter that sounds robotic when read aloud
+        # Strip masked placeholder phone numbers & smooth parenthetical notes without awkward choppy commas
         cleaned = re.sub(r"\([^)]*XXXX[^)]*\)", "", cleaned, flags=re.I)
         cleaned = re.sub(r"\b\d{2,4}[-‑]?XXXX[-‑]?XXXX\b", "", cleaned, flags=re.I)
-        cleaned = re.sub(r"\(([^)]{1,40})\)", r", \1,", cleaned)
+        cleaned = re.sub(r"\(([^)]{1,40})\)", r" \1", cleaned)
         # Improve natural cadence on pauses
         cleaned = cleaned.replace("\n", ". ").replace(";", ", ").replace(":", ", ")
         # Expand clinical symbols and units across ALL Indian languages + Indian English
@@ -1311,12 +1363,14 @@ class IndicTTSService:
             return
 
         # Fast-stream MP3 frames directly over persistent Indian Neural WS
+        yielded_any = False
         if pref != "svara":
             try:
-                voice_name = IndicTTSService._resolve_indic_voice(lang_key, pref)
+                voice_name = IndicTTSService._resolve_indic_voice(lang_key, pref, text_hint=clean_text)
                 spoken_text = IndicTTSService._prepare_spoken_text_for_voice(clean_text, lang_key)
                 acc = bytearray()
                 async for data in IndicTTSService._stream_edge_persistent(spoken_text, voice_name):
+                    yielded_any = True
                     acc.extend(data)
                     yield data
                 if len(acc) > 100:
@@ -1333,6 +1387,9 @@ class IndicTTSService:
             except Exception as e:
                 print(f"⚠️ Streaming Indian TTS fallback: {e}")
 
+        if yielded_any:
+            return
+
         fallback_res = await IndicTTSService.synthesize(text, language=lang_key, voice_preference=pref)
         if fallback_res and "audio_bytes" in fallback_res:
             yield fallback_res["audio_bytes"]
@@ -1340,16 +1397,13 @@ class IndicTTSService:
     @staticmethod
     async def warmup_indian_greetings() -> None:
         """Pre-synthesize starter Indian greetings sequentially so persistent WS stays warm & ready."""
-        awaaz_greeting = (
-            "Namaste! Main SevaSetu AI hoon. Aap Hindi, Marathi, Telugu ya Indian English mein baat kar sakte hain. "
-            "Aaj aapko kya health help chahiye?"
-        )
+        awaaz_greeting = "Namaste! Main SevaSetu hoon. Aaj kaise madad kar sakti hoon?"
         greetings = [
             (awaaz_greeting, "en", "auto"),
             (awaaz_greeting, "en", "indian_male"),
-            ("नमस्ते! मैं सेवासेतु एआई हूँ। बताइए, आज क्या स्वास्थ्य सहायता चाहिए?", "hi", "auto"),
-            ("नमस्कार! मी सेवासेतू एआय आहे. सांगा, आज मी तुमच्या आरोग्यासाठी कशी मदत करू शकते?", "mr", "auto"),
-            ("నమస్కారం! నేను సేవాసేతు ఏఐ. ఈ రోజు మీ ఆరోగ్యం గురించి ఎలా సహాయం చేయగలను?", "te", "auto"),
+            ("नमस्ते! मैं सेवासेतु हूँ। बताइए, आज क्या मदद करूँ?", "hi", "auto"),
+            ("नमस्कार! मी सेवासेतू आहे. बोला, आज कशी मदत करू?", "mr", "auto"),
+            ("నమస్కారం! నేను సేవాసేతు. చెప్పండి, ఈ రోజు ఎలా సహాయం చేయగలను?", "te", "auto"),
         ]
         try:
             for txt, code, pref in greetings:

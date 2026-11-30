@@ -35,7 +35,7 @@ export const chatService = {
     episodeId?: string,
     locationData?: { lat?: number; lon?: number; district?: string },
     isVoiceMode?: boolean,
-    options?: { sessionId?: string; styleHint?: string }
+    options?: { sessionId?: string; styleHint?: string; voicePreference?: string }
   ) {
     try {
       const payload: Record<string, any> = { 
@@ -45,6 +45,7 @@ export const chatService = {
         episode_id: episodeId,
         session_id: options?.sessionId || episodeId,
         style_hint: options?.styleHint,
+        voice_preference: options?.voicePreference || "auto",
         is_voice_mode: !!isVoiceMode
       };
       if (locationData?.lat !== undefined && locationData?.lon !== undefined) {

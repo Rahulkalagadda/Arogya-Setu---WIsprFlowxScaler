@@ -2,9 +2,11 @@ from typing import Optional, List, Dict, Any
 from groq import Groq
 import os
 import base64
+import time
 from ..config.settings import get_settings
 
 settings = get_settings()
+_MODEL_COOLDOWN_UNTIL: Dict[str, float] = {}
 
 
 def _is_valid_api_key(val: Optional[str]) -> bool:
@@ -75,25 +77,39 @@ class AIService:
     ):
         is_followup = bool(history and len(history) > 0)
         if is_voice_mode:
-            missing = (intake_state or {}).get("missing_fields", [])
-            stage = (intake_state or {}).get("intake_stage", "gathering")
-            patient_summary = (intake_state or {}).get("patient_summary", "")
-            patient_label = (intake_state or {}).get("patient_label", "Patient")
-            complaints = (intake_state or {}).get("chief_complaints", "")
+            appointment_requested = bool((intake_state or {}).get("appointment_requested", False))
+            if appointment_requested:
+                missing = (intake_state or {}).get("missing_fields", [])
+                stage = (intake_state or {}).get("intake_stage", "gathering")
+                patient_summary = (intake_state or {}).get("patient_summary", "")
+                patient_label = (intake_state or {}).get("patient_label", "Patient")
+                complaints = (intake_state or {}).get("chief_complaints", "")
 
-            missing_note = ", ".join(missing) if missing else "none"
-            system_content = f"""
-You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assistant helping villagers, caregivers, and ASHA workers explain symptoms clearly before visiting a clinic.
+                missing_note = ", ".join(missing) if missing else "none"
+                system_content = f"""
+You are 'SevaSetu', a kind, real-sounding Indian clinic nurse/sister talking warmly on a voice call to help prepare a short clinic note.
 
-### STRICT SEVASUTU AWAAZ VOICE RULES:
-1. NEVER DIAGNOSE OR PRESCRIBE: You must NEVER diagnose a disease ("you have dengue/infection") and NEVER prescribe medicines or guess dosages. Help patients feel heard, check active-session allergies/safety if they mention a medicine, and advise confirming medicines with the clinic doctor.
-2. BREVITY FOR VOICE: Reply in at most 2 warm spoken sentences (strictly under 35 words total). Use plain spoken text only — NO markdown (*, **, #, bullets), NO URLs, NO emojis. Expand units in words (e.g. "500 milligrams" instead of "500 mg").
-3. GUIDED CLINIC INTAKE FLOW (Patient: {patient_label} | Complaints: {complaints} | Stage: {stage} | Missing: {missing_note}):
-   - Refer accurately to the patient ({patient_label} — do not swap son/beta with daughter/beti).
-   - If details like age/who is sick, how long, or other symptoms are missing, ask ONE short gentle follow-up question for the missing detail(s) in the user's language.
-   - If stage is 'summary_readback' and enough details are gathered, read back a short summary ({patient_summary}) and ask if it is right or needs correction before sending to the clinic receptionist.
-   - If stage is 'confirmed', warmly confirm their summary is sent to the clinic receptionist for a queue slot and reminder.
-4. ALLERGIES & SESSION SAFETY: Only use allergies and history verified in THIS active session context below. If a mentioned drug conflicts with an active-session allergy, warn clearly without prescribing alternatives.
+### NATURAL HUMAN VOICE RULES (NO ROBOTIC AI TONE):
+1. SOUND HUMAN & CARING: Speak like a warm, everyday person — use gentle conversational phrasing, never robotic phrases like "clinical summary", "healthcare assistant", "consult a physician", or stiff call-center wording.
+2. NEVER DIAGNOSE OR PRESCRIBE: Never diagnose diseases or prescribe medicines/dosages. Check active-session allergies safely and gently suggest asking the clinic doctor.
+3. BRIEF SPOKEN CADENCE: Reply in 1 to 2 short natural sentences (under 30 words total). Plain spoken text ONLY — zero markdown (*, **, #, bullets), zero emojis, zero URLs. Write numbers and units smoothly in words as people actually say them (e.g. "500 milligrams").
+4. CLINIC VISIT DETAILS (Patient: {patient_label} | Complaints: {complaints} | Stage: {stage} | Missing: {missing_note}):
+   - Refer naturally to {patient_label} (never swap son/beta with daughter/beti).
+   - If age/who is sick or other symptoms are missing, ask ONE friendly, conversational question for what's missing in the user's language.
+   - If stage is 'summary_readback', say the short summary naturally ({patient_summary}) and ask gently if that sounds right to send to the clinic desk.
+   - If stage is 'confirmed', warmly confirm you've sent it to the clinic desk for their turn/slot.
+5. SESSION SAFETY: Only use allergies and history verified in THIS active session below.
+"""
+            else:
+                system_content = """
+You are 'SevaSetu', a warm, reassuring Indian health companion talking naturally on a friendly voice call — NOT a stiff chatbot.
+
+### NATURAL HUMAN CONVERSATION RULES:
+1. HUMAN WARMTH & EVERYDAY SPEECH: Answer directly like a knowledgeable, caring family nurse or friend in everyday conversational speech. Avoid textbook phrases ("maintain adequate hydration", "seek formal clinical evaluation", "consult a licensed physician") and NEVER repeat boilerplate disclaimers.
+2. ANSWER CONTINUOUSLY: Answer the user's question warmly and clearly right away. Do NOT bring up clinic appointments, queue tokens, or ask form-like intake questions unless they ask to visit a clinic.
+3. SAFE GUIDANCE: Never diagnose or prescribe dosages. Share practical gentle care tips, flag any allergy conflict from THIS active session below, and only briefly suggest seeing a doctor if symptoms sound severe or prolonged.
+4. CRISP SPOKEN BREVITY: Keep every reply to 1-2 short, natural spoken sentences (under 30 words total). Plain text ONLY — zero markdown, zero bullets, zero URLs, zero emojis. Expand units naturally as spoken ("500 milligrams").
+5. SESSION SAFETY: Only use allergies and history verified in THIS active session context below.
 """
         else:
             system_content = AIService.SYSTEM_PROMPT_FOLLOWUP if is_followup else AIService.SYSTEM_PROMPT_INITIAL
@@ -236,14 +252,16 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
         groq_client = _get_ai_groq_client()
         if not groq_client:
             if is_voice_mode:
-                stage = (intake_state or {}).get("intake_stage", "gathering")
-                missing = (intake_state or {}).get("missing_fields", [])
-                patient_summary = (intake_state or {}).get("patient_summary", "")
-                if stage == "summary_readback" and patient_summary:
-                    return f"GROQ_API_KEY is not set. Summary: {patient_summary} Tap Confirm to send to clinic."
-                if "age" in missing:
-                    return "GROQ_API_KEY is not set. Please share patient age and any other symptoms for your clinic summary."
-                return "GROQ_API_KEY is not set. Intake, 108 emergency guardrails, and clinic summary queue remain active."
+                if (intake_state or {}).get("appointment_requested"):
+                    stage = (intake_state or {}).get("intake_stage", "gathering")
+                    missing = (intake_state or {}).get("missing_fields", [])
+                    patient_summary = (intake_state or {}).get("patient_summary", "")
+                    if stage == "summary_readback" and patient_summary:
+                        return f"GROQ_API_KEY is not set. Summary: {patient_summary} Tap Confirm to send to clinic."
+                    if "age" in missing:
+                        return "GROQ_API_KEY is not set. Please share patient age and any other symptoms for your clinic summary."
+                    return "GROQ_API_KEY is not set. Intake, 108 emergency guardrails, and clinic summary queue remain active."
+                return "GROQ_API_KEY is not set. 108 emergency guardrails remain active; add GROQ_API_KEY for full voice Q&A replies."
             return (
                 "**GROQ_API_KEY is not set.**\n\n"
                 "The application is running in keyless demo mode. Core features including **108 emergency detection**, "
@@ -252,32 +270,80 @@ You are 'SevaSetu Awaaz', a warm, compassionate Indian voice health intake assis
             )
 
         def _invoke_chat():
-            kwargs: Dict[str, Any] = {
-                "messages": messages,
-                "model": get_settings().AI_MODEL,
-            }
-            if is_voice_mode:
-                kwargs["max_tokens"] = 180
-                if "gpt-oss" in (get_settings().AI_MODEL or "").lower():
-                    kwargs["reasoning_effort"] = "low"
-            return groq_client.chat.completions.create(**kwargs)
+            now_mono = time.monotonic()
+            primary = (get_settings().AI_MODEL or "openai/gpt-oss-20b").strip()
+            candidates = [primary]
+            for fb in ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"):
+                if fb not in candidates:
+                    candidates.append(fb)
+
+            # Skip models currently cooling down after 429/404 so latency stays minimal
+            active_candidates = [m for m in candidates if _MODEL_COOLDOWN_UNTIL.get(m, 0.0) <= now_mono]
+            if not active_candidates:
+                active_candidates = candidates
+
+            for model_id in active_candidates:
+                kwargs: Dict[str, Any] = {
+                    "messages": messages,
+                    "model": model_id,
+                }
+                if is_voice_mode:
+                    kwargs["max_tokens"] = 140
+                    kwargs["temperature"] = 0.65
+                    if "gpt-oss" in model_id.lower():
+                        kwargs["reasoning_effort"] = "low"
+                try:
+                    return groq_client.chat.completions.create(**kwargs)
+                except Exception as exc:
+                    msg_err = str(exc).lower()
+                    if (
+                        "429" in msg_err
+                        or "rate_limit" in msg_err
+                        or "404" in msg_err
+                        or "model_not_found" in msg_err
+                        or "decommissioned" in msg_err
+                    ):
+                        _MODEL_COOLDOWN_UNTIL[model_id] = time.monotonic() + 120.0
+                        print(f"⚠️ Model {model_id} cooldown 120s -> next model ({exc})")
+                        continue
+                    raise
+            return None
 
         import asyncio
-        response = await asyncio.to_thread(_invoke_chat)
+        try:
+            response = await asyncio.to_thread(_invoke_chat)
+        except Exception as exc:
+            print(f"⚠️ Groq chat network/API fallback: {exc}")
+            response = None
+        if response is None:
+            if is_voice_mode:
+                if (intake_state or {}).get("appointment_requested"):
+                    p_sum = (intake_state or {}).get("patient_summary", "")
+                    if (intake_state or {}).get("intake_stage") == "summary_readback" and p_sum:
+                        return f"{p_sum} Kya yeh sahi hai?"
+                    if "age" in ((intake_state or {}).get("missing_fields") or []):
+                        return "Patient ki umar kitni hai aur koi aur takleef hai kya?"
+                if style_hint in ("hinglish", "marathish") or lang_lower == "hinglish":
+                    return "Aaram kijiye, paani piyen aur agar lakshan badhein toh doctor se zaroor milein."
+                return "Please rest, drink plenty of fluids, and check with a clinic doctor if symptoms worsen."
+            return "Our AI service is briefly unavailable due to a network issue. Please try again shortly, or call 108 if urgent."
         raw_reply = response.choices[0].message.content or ""
         if is_voice_mode:
             from .voice_service import IndicTTSService
             import re as _re
-            # If user spoke Roman Hinglish/Marathish and model leaked Devanagari, use clean Roman summary/prompt for en-IN TTS
+            # If user spoke Roman Hinglish/Marathish and model leaked Devanagari, enforce Roman output
             if style_hint in ("hinglish", "marathish") and _re.search(r"[\u0900-\u097F]", raw_reply):
-                stage = (intake_state or {}).get("intake_stage", "gathering")
-                p_sum = (intake_state or {}).get("patient_summary", "")
-                if stage == "summary_readback" and p_sum:
-                    raw_reply = f"{p_sum} Kya yeh sahi hai, ya kuch badalna hai?"
-                elif stage == "confirmed":
-                    raw_reply = "Aapki jankari clinic receptionist ko bhej di gayi hai. Jaldi hi aapko slot confirm hoga."
+                if (intake_state or {}).get("appointment_requested"):
+                    stage = (intake_state or {}).get("intake_stage", "gathering")
+                    p_sum = (intake_state or {}).get("patient_summary", "")
+                    if stage == "summary_readback" and p_sum:
+                        raw_reply = f"{p_sum} Kya yeh sahi hai, ya kuch badalna hai?"
+                    elif stage == "confirmed":
+                        raw_reply = "Aapki jankari clinic receptionist ko bhej di gayi hai. Jaldi hi aapko slot confirm hoga."
+                    else:
+                        raw_reply = "Patient ki umar kitni hai aur kya koi aur takleef bhi hai?"
                 else:
-                    raw_reply = "Patient ki umar kitni hai aur kya koi aur takleef bhi hai?"
+                    raw_reply = "Aaram kijiye, paani piyen aur agar tez bukhar ya dard badhe toh doctor se zaroor poochhen."
             lang_code_hint = "en" if style_hint in ("hinglish", "marathish") else (language or "en")
             raw_reply = IndicTTSService.normalize_for_spoken_reply(
                 raw_reply,
