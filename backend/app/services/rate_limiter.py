@@ -24,6 +24,8 @@ RATE_LIMITS_PER_MINUTE: Dict[str, int] = {
     "conversation": 45,
     "tts": 60,
     "summary_save": 30,
+    "medora_booking": 20,
+    "medora_discovery": 60,
     "general": 120,
 }
 
@@ -65,6 +67,13 @@ def classify_rate_limit_bucket(path: str) -> str:
         or clean.startswith("/api/awaaz/migrate-legacy-tokens")
     ):
         return "summary_save"
+    if (
+        clean.startswith("/api/medora/book")
+        or clean.startswith("/api/medora/patients")
+    ):
+        return "medora_booking"
+    if clean.startswith("/api/medora/"):
+        return "medora_discovery"
     return "general"
 
 

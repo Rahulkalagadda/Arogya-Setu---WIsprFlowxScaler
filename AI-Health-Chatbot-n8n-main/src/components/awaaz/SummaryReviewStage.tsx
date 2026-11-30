@@ -3,6 +3,7 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  Building2,
   CheckCircle2,
   Edit3,
   Plus,
@@ -11,12 +12,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { ResolvedLanguage, StructuredExtraction } from '../../types/awaaz';
+import { MedoraBookingState, ResolvedLanguage, StructuredExtraction } from '../../types/awaaz';
 
 interface SummaryReviewStageProps {
   language: ResolvedLanguage;
   summaryText: string;
   structured: StructuredExtraction;
+  bookingState?: MedoraBookingState | null;
   onUpdateSummaryText: (text: string) => void;
   onUpdateStructured: (next: StructuredExtraction) => void;
   onReplayDraft: () => void;
@@ -30,6 +32,7 @@ export const SummaryReviewStage: React.FC<SummaryReviewStageProps> = ({
   language,
   summaryText,
   structured,
+  bookingState = null,
   onUpdateSummaryText,
   onUpdateStructured,
   onReplayDraft,
@@ -155,6 +158,47 @@ export const SummaryReviewStage: React.FC<SummaryReviewStageProps> = ({
             className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50/50 p-3.5 text-sm leading-relaxed text-slate-900 focus:border-teal-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20"
           />
         </div>
+
+        {/* Booked Medora Appointment Details (when booked) */}
+        {bookingState?.step === 'booked' && bookingState.booking_result && (
+          <div className="mt-6 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-extrabold text-emerald-900">
+                <Building2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <span>Booked Medora Appointment</span>
+              </div>
+              {bookingState.booking_result.is_demo_simulated && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                  DEMO ONLY — NOT REAL MEDORA BOOKING
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <p><strong>Reference:</strong> {bookingState.booking_result.reference}</p>
+              <p><strong>Status:</strong> {bookingState.booking_result.status}</p>
+              {bookingState.selected_hospital && (
+                <p><strong>Hospital:</strong> {bookingState.selected_hospital.name}</p>
+              )}
+              {(bookingState.selected_department || bookingState.booking_result.department) && (
+                <p>
+                  <strong>Department:</strong>{' '}
+                  {bookingState.selected_department || bookingState.booking_result.department}
+                </p>
+              )}
+              <p>
+                <strong>Doctor:</strong>{' '}
+                {bookingState.booking_result.doctor_name || bookingState.selected_doctor?.name}
+              </p>
+              <p>
+                <strong>Date &amp; Time:</strong> {bookingState.booking_result.date} ·{' '}
+                {bookingState.booking_result.start}
+              </p>
+              {bookingState.booking_result.patient_name && (
+                <p><strong>Patient:</strong> {bookingState.booking_result.patient_name}</p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Structured Evidence Card */}
         <div className="mt-6 space-y-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">

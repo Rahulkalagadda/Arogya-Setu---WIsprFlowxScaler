@@ -3,11 +3,13 @@ import { ArrowRight, CheckCircle2, Lock, Mic, ShieldCheck } from 'lucide-react';
 
 interface WelcomeStageProps {
   onStartSpeaking: () => void;
+  onStartBooking: () => void;
   onLearnHowItWorks: () => void;
 }
 
 export const WelcomeStage: React.FC<WelcomeStageProps> = ({
   onStartSpeaking,
+  onStartBooking,
   onLearnHowItWorks,
 }) => {
   return (
@@ -79,6 +81,14 @@ export const WelcomeStage: React.FC<WelcomeStageProps> = ({
           <Mic className="h-5 w-5" aria-hidden="true" />
           <span>Start speaking</span>
           <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onStartBooking}
+          className="inline-flex min-h-[54px] items-center justify-center gap-2 rounded-2xl border-2 border-teal-700 bg-teal-50/70 px-6 text-base font-bold text-teal-900 transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-600/20"
+        >
+          <span>Book hospital appointment</span>
         </button>
 
         <button

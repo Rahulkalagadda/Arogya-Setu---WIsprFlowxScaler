@@ -310,7 +310,7 @@ Open `http://localhost:5173` (or `/voice`) in Chrome/Edge with microphone permis
 ### 5.3 Running Tests & Quality Checks
 
 ```powershell
-# Backend test suite (18 tests)
+# Backend test suite (Awaaz + Medora booking)
 cd backend
 .\venv\Scripts\python.exe -m unittest discover -s tests -v
 
@@ -346,12 +346,14 @@ npm run build
 | Onboarding, Summary Review/Edit/Read-Aloud, Live Mic & Record UI | **Implemented but manually unverified** | `npm run lint` (`0` errors), `tsc` & `vite build` pass; live Chrome/Edge mic/playback QA pending |
 | Browser `Web Speech API` Fallback & Wispr-Style Clean Toggle | **Simulated** | Separate local fallback / deterministic clean demo toggle (honestly labeled) |
 | Official Wispr Flow SDK/API, VEXYL-STT & Svara-TTS Containers | **External integration pending** | Provider adapters exist; `WISPR_FLOW_API_KEY` absent and VEXYL/Svara offline locally |
-| Optional Clinic Coordination & Receptionist Workflows (Steps 10–11) | **Not implemented** | Isolated and excluded from active routes until explicitly approved |
+| Medora 2.0 Voice Hospital Discovery & Booking (`medora_service.py`, `booking_orchestrator.py`, `/api/medora/*`) | **External integration pending** *(Code implemented & unit-tested with mocked Medora DTOs)* | Exact OpenAPI `/api/v1/*` client, idempotency, slot revalidation & MR/HI/EN voice flow ready; live end-to-end booking awaits `MEDORA_SERVICE_EMAIL` + `MEDORA_SERVICE_PASSWORD` in `backend/.env` |
+| Optional Internal Clinic Coordination & Receptionist Queue | **Not implemented** | Internal clinic module removed/isolated; hospital discovery & booking delegates exclusively to Medora 2.0 |
 
 ### Production Deployment Checklist
 
 - Provision managed PostgreSQL (`DATABASE_URL`) and set `ENVIRONMENT=production`, `DEBUG=False`, strong `SECRET_KEY`, and explicit HTTPS `ALLOWED_ORIGINS` (startup fails cleanly if missing).
+- Configure backend-only Medora service credentials (`MEDORA_API_BASE_URL`, `MEDORA_SERVICE_EMAIL`, `MEDORA_SERVICE_PASSWORD` or `MEDORA_ACCESS_TOKEN`; keep `MEDORA_DEMO_FALLBACK=false` and never expose Medora credentials to frontend).
 - Set `COOKIE_SECURE=true` (and `COOKIE_SAMESITE=none` if frontend & backend are deployed on separate origins).
 - Provision managed Redis (`REDIS_URL`) for multi-worker shared rate limiting and set `TRUSTED_PROXY_IPS` cleanly for your load balancer/reverse proxy.
 - Build frontend with explicit `VITE_API_BASE_URL=https://<api-domain>/api` (builds without it surface a clear configuration error and refuse legacy fallbacks).
-- Complete live Chrome/Edge microphone QA and run the consented natural-speech evaluation & clinical safety audit before opening to real patients.
+- Complete live Chrome/Edge microphone QA, consented natural-speech evaluation, and live end-to-end Medora booking test with controlled test credentials before opening to real patients.

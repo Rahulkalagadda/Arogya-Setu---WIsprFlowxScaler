@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     VOICE_FALLBACK_TO_GROQ: bool = True
     HF_TOKEN: Optional[str] = None
 
+    # Medora 2.0 HMS Integration (credentials stay strictly server-side)
+    MEDORA_API_BASE_URL: str = "https://medora-20-backend.vercel.app/api/v1"
+    MEDORA_SERVICE_EMAIL: str = ""
+    MEDORA_SERVICE_PASSWORD: str = ""
+    MEDORA_ACCESS_TOKEN: Optional[str] = None
+    MEDORA_TIMEOUT_SECONDS: float = 12.0
+    MEDORA_DEMO_FALLBACK: bool = False  # Strictly explicit controlled demo mode only; never silent!
+
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.strip().lower() in ("production", "prod")

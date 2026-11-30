@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { awaazApi, ProcessTurnResponse } from '../services/awaazApi';
+import { awaazApi, MedoraBookingTurnResponse, ProcessTurnResponse } from '../services/awaazApi';
 import {
   AUTO_DETECT_GREETING,
   GREETINGS_BY_LANG,
@@ -11,6 +11,7 @@ import {
   ConversationTurn,
   EmergencyInfo,
   LowConfidenceSegment,
+  MedoraBookingState,
   ResolvedLanguage,
   SessionLanguageState,
   SpeakerContext,
@@ -18,6 +19,22 @@ import {
   TranscriptDisplayPref,
   VoiceConversationState,
 } from '../types/awaaz';
+
+function isSpokenBookingIntent(text: string): boolean {
+  const low = (text || '').trim().toLowerCase();
+  if (!low) return false;
+  return (
+    /\b(book|schedule)\b.*\b(appointment|doctor|hospital|slot)\b/i.test(low) ||
+    /\bappointment\b/i.test(low) ||
+    /अपॉइंटमेंट|बुक|डॉक्टर.*(मिलना|दाखवायच|भेटायच|बुक)/i.test(low)
+  );
+}
+
+const BOOKING_GREETINGS: Record<ResolvedLanguage, string> = {
+  en: 'Sure, I can help you find a Medora hospital and book an appointment. Which Indian state or city are you in?',
+  hi: 'जी बिल्कुल, मैं आपको Medora अस्पताल में अपॉइंटमेंट बुक करने में मदद करूँगा। कृपया अपना राज्य या शहर बताएं।',
+  mr: 'हो नक्की, मी तुम्हाला Medora रुग्णालयात अपॉइंटमेंट बुक करण्यात मदत करतो. कृपया तुमचे राज्य किंवा शहर सांगा.',
+};
 
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
@@ -192,6 +209,11 @@ export function useAwaazVoice({
   });
   const [draftSummary, setDraftSummary] = useState('');
   const [readyForSummary, setReadyForSummary] = useState(false);
+  const [bookingMode, setBookingModeState] = useState(false);
+  const [bookingState, setBookingState] = useState<MedoraBookingState | null>(null);
+  const [medoraError, setMedoraError] = useState<string | null>(null);
+  const bookingModeRef = useRef(false);
+  const bookingSessionIdRef = useRef<string | null>(null);
 
   const isSessionActiveRef = useRef(false);
   const voiceStateRef = useRef<VoiceConversationState>('connecting');
@@ -552,6 +574,107 @@ export function useAwaazVoice({
     [speakText, stopAudioPlayback, stopBrowserTicker]
   );
 
+  const setBookingMode = useCallback((enabled: boolean) => {
+    bookingModeRef.current = enabled;
+    setBookingModeState(enabled);
+    if (!enabled) {
+      bookingSessionIdRef.current = null;
+      setBookingState(null);
+      setMedoraError(null);
+    }
+  }, []);
+
+  const applyBookingResponse = useCallback(
+    async (userText: string, res: MedoraBookingTurnResponse, appendUser = true) => {
+      if (res.session_language_state) {
+        sessionLangStateRef.current = res.session_language_state;
+        setSessionLanguageState(res.session_language_state);
+      }
+      const respLang: ResolvedLanguage =
+        res.response_language === 'hi' || res.response_language === 'mr' || res.response_language === 'en'
+          ? res.response_language
+          : res.detected_language === 'hi' || res.detected_language === 'mr' || res.detected_language === 'en'
+            ? res.detected_language
+            : detectedLangRef.current;
+
+      detectedLangRef.current = respLang;
+      setDetectedLanguage(respLang);
+      setMedoraError(res.medora_error || null);
+
+      if (res.booking) {
+        bookingSessionIdRef.current = res.booking.booking_session_id;
+        setBookingState(res.booking);
+      }
+
+      const sttMeta = pendingSttMetaRef.current;
+      pendingSttMetaRef.current = {};
+
+      setTurns((prev) => {
+        const next = [...prev];
+        if (appendUser && userText && !res.needs_repeat) {
+          next.push({
+            id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            role: 'user',
+            text: res.display_text || userText,
+            originalText: sttMeta.originalText || res.original_text || userText,
+            language: respLang,
+            script: res.transcript_script,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        if (res.assistant_reply) {
+          next.push({
+            id: `a_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            role: 'assistant',
+            text: res.assistant_reply,
+            language: respLang,
+            ttsLanguage: res.tts_language || respLang,
+            script: res.transcript_script,
+            timestamp: new Date().toISOString(),
+          });
+        }
+        turnsRef.current = next;
+        return next;
+      });
+
+      const ttsLang = res.tts_language || respLang;
+      if (res.is_emergency && res.emergency) {
+        stopAudioPlayback();
+        stopBrowserTicker();
+        onEmergencyRef.current?.(res.emergency);
+        void speakText(res.assistant_reply, ttsLang, false);
+        return;
+      }
+
+      await speakText(res.assistant_reply, ttsLang, false);
+    },
+    [speakText, stopAudioPlayback, stopBrowserTicker]
+  );
+
+  const performBookingAction = useCallback(
+    async (action: string, value?: unknown) => {
+      if (!consentRef.current) return;
+      stopAudioPlayback();
+      stopBrowserTicker();
+      setStateSafe('processing');
+      try {
+        const res = await awaazApi.bookingAction({
+          action,
+          value,
+          language: languageRef.current,
+          booking_session_id: bookingSessionIdRef.current,
+          session_language_state: sessionLangStateRef.current,
+          consent_granted: consentRef.current,
+        });
+        await applyBookingResponse('', res, false);
+      } catch (err: unknown) {
+        setErrorMessage(err instanceof Error ? err.message : 'Could not update Medora booking.');
+        setStateSafe('error');
+      }
+    },
+    [applyBookingResponse, setStateSafe, stopAudioPlayback, stopBrowserTicker]
+  );
+
   const handleFinalUserText = useCallback(
     async (text: string, reason?: string) => {
       if (processingGuardTimerRef.current) {
@@ -580,22 +703,41 @@ export function useAwaazVoice({
       setTranscriptSafe(trimmed);
 
       const trueTextForUnderstanding = pendingSttMetaRef.current.originalText || trimmed;
+      const isLowConf = Boolean(pendingSttMetaRef.current.isLowConfidence);
 
       try {
-        const res = await awaazApi.processTurn({
-          text: trueTextForUnderstanding,
-          language: languageRef.current,
-          transcript_display_pref: displayPrefRef.current,
-          session_language_state: sessionLangStateRef.current,
-          speaker_context: speakerContextRef.current,
-          subject_label: subjectLabelRef.current,
-          history: turnsRef.current.map((t) => ({
-            role: t.role,
-            text: t.originalText || t.text,
-          })),
-          consent_granted: consentRef.current,
-        });
-        await applyTurnResponse(trimmed, res);
+        if (bookingModeRef.current || isSpokenBookingIntent(trueTextForUnderstanding)) {
+          if (!bookingModeRef.current) {
+            bookingModeRef.current = true;
+            setBookingModeState(true);
+          }
+          const bRes = await awaazApi.processBookingTurn({
+            text: trueTextForUnderstanding,
+            language: languageRef.current,
+            transcript_display_pref: displayPrefRef.current,
+            booking_session_id: bookingSessionIdRef.current,
+            session_language_state: sessionLangStateRef.current,
+            consent_granted: consentRef.current,
+            is_low_confidence_audio: isLowConf,
+            reason: draftSummary || undefined,
+          });
+          await applyBookingResponse(trimmed, bRes, true);
+        } else {
+          const res = await awaazApi.processTurn({
+            text: trueTextForUnderstanding,
+            language: languageRef.current,
+            transcript_display_pref: displayPrefRef.current,
+            session_language_state: sessionLangStateRef.current,
+            speaker_context: speakerContextRef.current,
+            subject_label: subjectLabelRef.current,
+            history: turnsRef.current.map((t) => ({
+              role: t.role,
+              text: t.originalText || t.text,
+            })),
+            consent_granted: consentRef.current,
+          });
+          await applyTurnResponse(trimmed, res);
+        }
       } catch (err: unknown) {
         setErrorMessage(
           err instanceof Error ? err.message : 'Unable to connect to SevaSetu Awaaz server.'
@@ -605,7 +747,15 @@ export function useAwaazVoice({
         processingLockRef.current = false;
       }
     },
-    [applyTurnResponse, enterListening, setStateSafe, setTranscriptSafe, showSilenceHint]
+    [
+      applyBookingResponse,
+      applyTurnResponse,
+      draftSummary,
+      enterListening,
+      setStateSafe,
+      setTranscriptSafe,
+      showSilenceHint,
+    ]
   );
 
   const triggerFinishSpeech = useCallback(() => {
@@ -762,7 +912,12 @@ export function useAwaazVoice({
             let ttsLang: ResolvedLanguage = 'hi';
             let turnLang: ResolvedLanguage = 'hi';
 
-            if (languageRef.current === 'hinglish' || displayPrefRef.current === 'hinglish') {
+            if (bookingModeRef.current) {
+              const eff = getEffectiveLang(languageRef.current);
+              greeting = BOOKING_GREETINGS[eff] || BOOKING_GREETINGS.en;
+              ttsLang = eff;
+              turnLang = eff;
+            } else if (languageRef.current === 'hinglish' || displayPrefRef.current === 'hinglish') {
               greeting = HINGLISH_GREETING;
               ttsLang = 'hi';
               turnLang = 'hi';
@@ -1116,6 +1271,11 @@ export function useAwaazVoice({
     draftSummary,
     setDraftSummary,
     readyForSummary,
+    bookingMode,
+    setBookingMode,
+    bookingState,
+    medoraError,
+    performBookingAction,
     startConversation,
     pauseConversation,
     resumeConversation,

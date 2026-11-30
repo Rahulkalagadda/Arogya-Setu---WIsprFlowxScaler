@@ -17,6 +17,7 @@ import {
 import {
   AwaazLanguage,
   ConversationTurn,
+  MedoraBookingState,
   ResolvedLanguage,
   SessionLanguageState,
   StructuredExtraction,
@@ -24,6 +25,7 @@ import {
   VoiceConversationState,
 } from '../../types/awaaz';
 import { AWAAZ_LANGUAGES, TRANSCRIPT_DISPLAY_OPTIONS } from '../../data/awaazCopy';
+import { MedoraBookingPanel } from './MedoraBookingPanel';
 import { VoiceOrb } from './VoiceOrb';
 
 interface VoiceConversationStageProps {
@@ -41,6 +43,11 @@ interface VoiceConversationStageProps {
   silenceHint: string | null;
   structuredExtraction: StructuredExtraction;
   readyForSummary: boolean;
+  bookingMode?: boolean;
+  bookingState?: MedoraBookingState | null;
+  medoraError?: string | null;
+  onBookingAction?: (action: string, value?: unknown) => void;
+  onToggleBookingMode?: () => void;
   onLanguageChange: (lang: AwaazLanguage) => void;
   onTranscriptDisplayPrefChange: (pref: TranscriptDisplayPref) => void;
   onPause: () => void;
@@ -95,6 +102,11 @@ export const VoiceConversationStage: React.FC<VoiceConversationStageProps> = ({
   silenceHint,
   structuredExtraction,
   readyForSummary,
+  bookingMode = false,
+  bookingState = null,
+  medoraError = null,
+  onBookingAction,
+  onToggleBookingMode,
   onLanguageChange,
   onTranscriptDisplayPrefChange,
   onPause,
@@ -236,6 +248,28 @@ export const VoiceConversationStage: React.FC<VoiceConversationStageProps> = ({
           </select>
         </div>
       </div>
+
+      {bookingState && onBookingAction && (
+        <MedoraBookingPanel
+          language={detectedLanguage}
+          booking={bookingState}
+          medoraError={medoraError}
+          onAction={onBookingAction}
+          onReviewSummary={onGoToSummary}
+        />
+      )}
+
+      {!bookingMode && onToggleBookingMode && (
+        <div className="mb-3 flex justify-end">
+          <button
+            type="button"
+            onClick={onToggleBookingMode}
+            className="rounded-xl border border-teal-300 bg-teal-50/70 px-3 py-1.5 text-xs font-bold text-teal-900 hover:bg-teal-100"
+          >
+            Need a hospital appointment? Switch to Medora Voice Booking
+          </button>
+        </div>
+      )}
 
       {/* Main Voice Orb Card */}
       <div className="rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-sm sm:p-7">

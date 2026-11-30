@@ -101,6 +101,7 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
 
   const handleResetJourney = () => {
     voice.stopConversation();
+    voice.setBookingMode(false);
     voice.setTurns([]);
     voice.setDraftSummary('');
     voice.setStructuredExtraction({
@@ -180,8 +181,33 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
     setStage('summary');
   };
 
+  const formatBookedAppointmentSummary = (
+    bk: NonNullable<typeof voice.bookingState>,
+    lang: ResolvedLanguage
+  ): string => {
+    const br = bk.booking_result;
+    if (!br) return '';
+    const hosp = bk.selected_hospital?.name || 'Hospital';
+    const dept = bk.selected_department || br.department || '';
+    const doc = br.doctor_name || bk.selected_doctor?.name || '';
+    const demo = br.is_demo_simulated ? ' (DEMO ONLY)' : '';
+    if (lang === 'mr') {
+      return `बुक केलेली अपॉइंटमेंट${demo}: संदर्भ क्रमांक ${br.reference}, रुग्णालय ${hosp}${dept ? ` (${dept})` : ''}, डॉक्टर ${doc}, तारीख ${br.date}, वेळ ${br.start}, रुग्ण ${br.patient_name || bk.patient_name || ''}.`;
+    }
+    if (lang === 'hi') {
+      return `बुक किया गया अपॉइंटमेंट${demo}: रेफरेंस ${br.reference}, अस्पताल ${hosp}${dept ? ` (${dept})` : ''}, डॉक्टर ${doc}, तारीख ${br.date}, समय ${br.start}, मरीज ${br.patient_name || bk.patient_name || ''}.`;
+    }
+    return `Booked Appointment${demo}: Reference ${br.reference}, Hospital ${hosp}${dept ? ` (${dept})` : ''}, Doctor ${doc}, Date ${br.date} at ${br.start}, Patient ${br.patient_name || bk.patient_name || ''}.`;
+  };
+
   const handleOpenSummaryReview = async () => {
     voice.stopConversation();
+    const hasBooked = voice.bookingState?.step === 'booked' && Boolean(voice.bookingState.booking_result);
+    const bookedLine =
+      hasBooked && voice.bookingState
+        ? formatBookedAppointmentSummary(voice.bookingState, resolvedLang)
+        : '';
+
     if (voice.turns.some((t) => t.role === 'user')) {
       try {
         const res = await awaazApi.summarize({
@@ -199,10 +225,23 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
           return;
         }
         voice.setStructuredExtraction(res.structured_extraction);
-        voice.setDraftSummary(res.summary_text);
+        const hasClinicalFacts =
+          (res.structured_extraction?.reported_symptoms?.length || 0) > 0 ||
+          Boolean(res.structured_extraction?.duration?.value);
+        if (bookedLine && !hasClinicalFacts) {
+          voice.setDraftSummary(bookedLine);
+        } else if (bookedLine && res.summary_text) {
+          voice.setDraftSummary(`${res.summary_text}\n\n${bookedLine}`);
+        } else {
+          voice.setDraftSummary(res.summary_text);
+        }
       } catch {
-        // Proceed with current local summary draft if refresh fails
+        if (bookedLine) {
+          voice.setDraftSummary(bookedLine);
+        }
       }
+    } else if (bookedLine) {
+      voice.setDraftSummary(bookedLine);
     }
     setStage('summary');
   };
@@ -237,7 +276,14 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
         )}
         {stage === 'welcome' && (
           <WelcomeStage
-            onStartSpeaking={() => setStage('language')}
+            onStartSpeaking={() => {
+              voice.setBookingMode(false);
+              setStage('language');
+            }}
+            onStartBooking={() => {
+              voice.setBookingMode(true);
+              setStage('language');
+            }}
             onLearnHowItWorks={() => setIsHowItWorksOpen(true)}
           />
         )}
@@ -300,6 +346,14 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
             silenceHint={voice.silenceHint}
             structuredExtraction={voice.structuredExtraction}
             readyForSummary={voice.readyForSummary}
+            bookingMode={voice.bookingMode}
+            bookingState={voice.bookingState}
+            medoraError={voice.medoraError}
+            onBookingAction={(act, val) => void voice.performBookingAction(act, val)}
+            onToggleBookingMode={() => {
+              voice.setBookingMode(true);
+              void voice.submitTextTurn('I want to book a doctor appointment');
+            }}
             onLanguageChange={handleLanguageChange}
             onTranscriptDisplayPrefChange={handleDisplayPrefChange}
             onPause={voice.pauseConversation}
@@ -358,6 +412,7 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
             language={resolvedLang}
             summaryText={voice.draftSummary}
             structured={voice.structuredExtraction}
+            bookingState={voice.bookingState}
             onUpdateSummaryText={voice.setDraftSummary}
             onUpdateStructured={voice.setStructuredExtraction}
             onReplayDraft={() => void voice.speakText(voice.draftSummary, resolvedLang, false)}
@@ -383,6 +438,7 @@ export const VoiceAwaaz: React.FC<VoiceAwaazProps> = ({ initialStage = 'welcome'
             subjectLabel={subjectLabel}
             confirmedSummary={voice.draftSummary}
             structured={voice.structuredExtraction}
+            bookingState={voice.bookingState}
             turns={voice.turns}
             onReplaySummary={() => void voice.speakText(voice.draftSummary, resolvedLang, false)}
             onSaved={(rec) => {

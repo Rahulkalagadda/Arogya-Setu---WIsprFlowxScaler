@@ -17,7 +17,7 @@ import uvicorn
 from .config.db import engine, Base, IS_SQLITE
 from .config.settings import get_settings
 from .models import awaaz_model  # noqa: F401 - ensures awaaz_saved_summaries table is registered
-from .routes import awaaz_routes, voice_routes
+from .routes import awaaz_routes, medora_routes, voice_routes
 from .services.rate_limiter import SlidingWindowRateLimiter, resolve_client_ip
 from .services.voice_service import IndicTTSService
 
@@ -122,6 +122,7 @@ async def startup_event():
 
 app.include_router(awaaz_routes.router, prefix="/api")
 app.include_router(voice_routes.router, prefix="/api")
+app.include_router(medora_routes.router, prefix="/api")
 
 
 @app.get("/")

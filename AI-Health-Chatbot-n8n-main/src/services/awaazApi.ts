@@ -3,6 +3,8 @@ import {
   AwaazLanguage,
   EmergencyInfo,
   LowConfidenceSegment,
+  MedoraBookingState,
+  MedoraStatusInfo,
   ProviderStatus,
   ResolvedLanguage,
   SavedSummaryRecord,
@@ -85,6 +87,24 @@ export interface ProcessTurnResponse {
   structured_extraction: StructuredExtraction;
   ready_for_summary: boolean;
   summary_text: string;
+}
+
+export interface MedoraBookingTurnResponse {
+  stage: 'emergency' | 'needs_repeat' | 'booking';
+  is_emergency: boolean;
+  needs_repeat?: boolean;
+  emergency?: EmergencyInfo;
+  medora_error?: string | null;
+  detected_language: ResolvedLanguage;
+  response_language: ResolvedLanguage;
+  transcript_script: TranscriptScript;
+  session_language_state: SessionLanguageState;
+  tts_language: ResolvedLanguage;
+  tts_voice: string;
+  original_text?: string;
+  display_text?: string;
+  assistant_reply: string;
+  booking: MedoraBookingState | null;
 }
 
 const LEGACY_TOKEN_STORAGE_KEY = 'awaaz_saved_owner_tokens';
@@ -430,5 +450,75 @@ export const awaazApi = {
       base = `${wsProto}//${window.location.host}${base}`;
     }
     return `${base}/voice/stream-stt?language=${encodeURIComponent(language)}&transcript_display_pref=${encodeURIComponent(transcriptDisplayPref)}`;
+  },
+
+  async getMedoraStatus(): Promise<MedoraStatusInfo | null> {
+    if (API_CONFIG_ERROR || !API_BASE_URL) return null;
+    try {
+      const res = await fetch(`${API_BASE_URL}/medora/status`, { credentials: 'include' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  async processBookingTurn(payload: {
+    text: string;
+    language: AwaazLanguage;
+    transcript_display_pref?: TranscriptDisplayPref;
+    booking_session_id?: string | null;
+    session_language_state?: SessionLanguageState | null;
+    consent_granted: boolean;
+    is_low_confidence_audio?: boolean;
+    reason?: string | null;
+  }): Promise<MedoraBookingTurnResponse> {
+    const baseUrl = assertApiConfigured();
+    const res = await fetch(`${baseUrl}/medora/conversation/turn`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Could not process booking step' }));
+      throw new Error(typeof err.detail === 'string' ? err.detail : 'Booking step failed');
+    }
+    return await res.json();
+  },
+
+  async bookingAction(payload: {
+    action: string;
+    value?: unknown;
+    language: AwaazLanguage;
+    booking_session_id?: string | null;
+    session_language_state?: SessionLanguageState | null;
+    consent_granted: boolean;
+  }): Promise<MedoraBookingTurnResponse> {
+    const baseUrl = assertApiConfigured();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (payload.action === 'confirm_booking') {
+      headers['X-Awaaz-CSRF'] = await ensureCsrfToken();
+    }
+    let res = await fetch(`${baseUrl}/medora/conversation/action`, {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 403 && payload.action === 'confirm_booking') {
+      headers['X-Awaaz-CSRF'] = await ensureCsrfToken(true);
+      res = await fetch(`${baseUrl}/medora/conversation/action`, {
+        method: 'POST',
+        credentials: 'include',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    }
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Booking action failed' }));
+      throw new Error(typeof err.detail === 'string' ? err.detail : 'Booking action failed');
+    }
+    return await res.json();
   },
 };

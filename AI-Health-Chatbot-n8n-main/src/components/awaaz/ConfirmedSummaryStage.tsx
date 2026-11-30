@@ -14,6 +14,7 @@ import {
 import { awaazApi } from '../../services/awaazApi';
 import {
   ConversationTurn,
+  MedoraBookingState,
   ResolvedLanguage,
   SavedSummaryRecord,
   SpeakerContext,
@@ -27,6 +28,7 @@ interface ConfirmedSummaryStageProps {
   subjectLabel: string;
   confirmedSummary: string;
   structured: StructuredExtraction;
+  bookingState?: MedoraBookingState | null;
   turns: ConversationTurn[];
   onReplaySummary: () => void;
   onSaved: (record: SavedSummaryRecord) => void;
@@ -40,6 +42,7 @@ export const ConfirmedSummaryStage: React.FC<ConfirmedSummaryStageProps> = ({
   subjectLabel,
   confirmedSummary,
   structured,
+  bookingState = null,
   turns,
   onReplaySummary,
   onSaved,
@@ -69,6 +72,12 @@ export const ConfirmedSummaryStage: React.FC<ConfirmedSummaryStageProps> = ({
     if (structured.medications_mentioned.length > 0) {
       lines.push(
         `Medicines mentioned: ${structured.medications_mentioned.map((m) => m.value).join(', ')}`
+      );
+    }
+    if (bookingState?.step === 'booked' && bookingState.booking_result) {
+      const br = bookingState.booking_result;
+      lines.push(
+        `Booked Appointment${br.is_demo_simulated ? ' (DEMO ONLY)' : ''}: Ref ${br.reference}, ${bookingState.selected_hospital?.name || 'Hospital'}, ${br.doctor_name || ''}, ${br.date} at ${br.start}`
       );
     }
     lines.push('Note: Prepared from user-reported words; not a medical diagnosis.');
