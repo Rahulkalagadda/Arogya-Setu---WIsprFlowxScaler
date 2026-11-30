@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth, SignupPayload } from "../contexts/AuthContext";
-import { 
-  User, 
-  Mail, 
-  Lock, 
+import {
+  User,
+  Mail,
+  Lock,
   Smartphone,
   Calendar,
   Droplets,
@@ -14,9 +14,7 @@ import {
   MapPin,
   PhoneCall,
   ShieldCheck,
-  HeartPulse,
   ChevronLeft,
-  ChevronRight,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
@@ -25,13 +23,12 @@ import {
   Sparkles,
   Loader2,
   IdCard,
-  Plus,
   X,
-  Stethoscope
+  Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
 
-// Official Google 4-Color Vector Icon
+/** Official Google 4-Color Vector Icon. */
 const GoogleIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -55,21 +52,43 @@ const GoogleIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const GENDERS = ["Male", "Female", "Other"];
-const POPULAR_DISTRICTS = ["Mumbai", "Pune", "Delhi", "Bengaluru", "Hyderabad", "Bhubaneswar", "Jaipur", "Lucknow", "Ahmedabad", "Kolkata"];
+const POPULAR_DISTRICTS = [
+  "Mumbai",
+  "Pune",
+  "Delhi",
+  "Bengaluru",
+  "Hyderabad",
+  "Bhubaneswar",
+  "Jaipur",
+  "Lucknow",
+  "Ahmedabad",
+  "Kolkata",
+];
 const QUICK_ALLERGIES = ["None", "Penicillin", "Sulfa Drugs", "Aspirin", "Peanuts", "Dust Mites", "Latex"];
+
+const ONBOARDING_STEPS: Array<{ step: 1 | 2 | 3; title: string; desc: string }> = [
+  { step: 1, title: "Account & Credentials", desc: "Identity, email, and secure password" },
+  { step: 2, title: "Clinical Demographics", desc: "Vitals, blood group, and live BMI" },
+  { step: 3, title: "Health Context & Emergency", desc: "District, allergies, and emergency next-of-kin" },
+];
+
+const INPUT_CLASS =
+  "w-full h-11 px-3.5 rounded-xl border border-[#DCE6E3] bg-white text-sm font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#146C63]/15 focus:border-[#146C63] transition-all shadow-sm";
+
+const LABEL_CLASS =
+  "text-[11px] font-bold uppercase tracking-[0.08em] text-[#475569] flex items-center gap-1.5";
 
 const Signup: React.FC = () => {
   const navigate = useNavigate();
   const { signup, loginWithGoogle, isAuthenticated, user, isLoading } = useAuth();
 
   useEffect(() => {
-    document.title = "Register Clinical Profile | SevaSetu AI";
+    document.title = "Register Clinical Profile | Arogya Setu";
     if (isAuthenticated || user) {
       navigate("/dashboard", { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
-  // Wizard Step (1: Credentials, 2: Demographics & BMI, 3: Emergency & Medical)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Step 1: Account Credentials
@@ -92,18 +111,12 @@ const Signup: React.FC = () => {
   const [primaryCondition, setPrimaryCondition] = useState("None (Preventive Fitness)");
   const [emergencyName, setEmergencyName] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
-  const [emergencyRelation, setEmergencyRelation] = useState("Next of Kin");
+  const [emergencyRelation] = useState("Next of Kin");
   const [allergies, setAllergies] = useState<string[]>(["None"]);
-  const [customAllergy, setCustomAllergy] = useState("");
   const [generateAbha, setGenerateAbha] = useState(true);
 
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
-  useEffect(() => {
-    document.title = "Register Clinical Profile | SevaSetu AI";
-  }, []);
-
-  // Live BMI Computation
   const bmiCalculation = useMemo(() => {
     const h = parseFloat(height);
     const w = parseFloat(weight);
@@ -112,13 +125,13 @@ const Signup: React.FC = () => {
     const bmi = +(w / (heightInMeters * heightInMeters)).toFixed(1);
 
     let category = "Normal";
-    let colorClass = "text-emerald-700 bg-emerald-50 border-emerald-200";
+    let colorClass = "text-[#146C63] bg-[#EBF7F5] border-[#CBE5DF]";
     if (bmi < 18.5) {
       category = "Underweight";
       colorClass = "text-amber-700 bg-amber-50 border-amber-200";
     } else if (bmi >= 25 && bmi < 29.9) {
       category = "Overweight";
-      colorClass = "text-blue-700 bg-blue-50 border-blue-200";
+      colorClass = "text-amber-700 bg-amber-50 border-amber-200";
     } else if (bmi >= 30) {
       category = "Obese";
       colorClass = "text-rose-700 bg-rose-50 border-rose-200";
@@ -127,7 +140,6 @@ const Signup: React.FC = () => {
     return { value: bmi, category, colorClass };
   }, [height, weight]);
 
-  // Password Strength
   const passwordStrength = useMemo(() => {
     if (!password) return { level: 0, text: "Enter Password", color: "bg-slate-200" };
     let score = 0;
@@ -138,10 +150,9 @@ const Signup: React.FC = () => {
 
     if (score <= 1) return { level: 1, text: "Weak", color: "bg-rose-500" };
     if (score === 2 || score === 3) return { level: 2, text: "Moderate", color: "bg-amber-500" };
-    return { level: 3, text: "Strong", color: "bg-emerald-500" };
+    return { level: 3, text: "Strong", color: "bg-[#146C63]" };
   }, [password]);
 
-  // Allergy Tag Management
   const toggleAllergy = (tag: string) => {
     if (tag === "None") {
       setAllergies(["None"]);
@@ -154,15 +165,6 @@ const Signup: React.FC = () => {
     } else {
       setAllergies([...filtered, tag]);
     }
-  };
-
-  const addCustomAllergy = () => {
-    if (!customAllergy.trim()) return;
-    const clean = customAllergy.trim();
-    if (!allergies.includes(clean)) {
-      setAllergies(allergies.filter((a) => a !== "None").concat(clean));
-    }
-    setCustomAllergy("");
   };
 
   const removeAllergy = (tag: string) => {
@@ -227,7 +229,6 @@ const Signup: React.FC = () => {
     if (!validateStep1() || !validateStep2()) return;
 
     try {
-      // Build clinical payload matching backend schema & Personal Settings
       const generatedAbhaId = generateAbha
         ? `91-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`
         : undefined;
@@ -254,7 +255,7 @@ const Signup: React.FC = () => {
 
       await signup(payload);
       navigate("/dashboard", { replace: true });
-    } catch (err) {
+    } catch {
       // Handled in auth context
     }
   };
@@ -263,9 +264,10 @@ const Signup: React.FC = () => {
     setIsGoogleLoading(true);
     try {
       await loginWithGoogle();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsGoogleLoading(false);
-      if (err.message?.includes("provider is not enabled")) {
+      const message = err instanceof Error ? err.message : "";
+      if (message.includes("provider is not enabled")) {
         toast.error("Google Auth is pending configuration in your Supabase dashboard.", {
           description: "Enable Google provider under Authentication -> Providers in Supabase.",
           duration: 6000,
@@ -275,141 +277,143 @@ const Signup: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col lg:flex-row text-slate-800 relative overflow-hidden">
-      {/* Ambient background glows */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-indigo-500/5 rounded-full blur-[140px] pointer-events-none" />
+    <div className="min-h-screen bg-[#FAFCFB] flex flex-col lg:flex-row text-[#0F172A] relative overflow-hidden font-sans antialiased">
+      {/* Subtle ambient glow */}
+      <div className="absolute top-0 right-0 w-[560px] h-[560px] bg-[#146C63]/5 rounded-full blur-[130px] pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[520px] h-[520px] bg-[#10B981]/5 rounded-full blur-[130px] pointer-events-none" />
 
       {/* Left Clinical Showcase Column (Desktop) */}
-      <div className="hidden lg:flex lg:w-4/12 bg-white border-r border-slate-200/80 p-10 flex-col justify-between shadow-sm relative">
+      <aside className="hidden lg:flex lg:w-4/12 bg-white border-r border-[#E6EEEC] p-10 flex-col justify-between relative">
         <div>
           {/* Back link */}
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-xs font-bold transition-all mb-8"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCE6E3] bg-[#FAFCFB] text-[#475569] hover:text-[#0F172A] hover:border-[#C5D8D3] text-xs font-semibold transition-all mb-8"
           >
             <ChevronLeft className="w-4 h-4" />
-            Return to Public Portal
+            <span>Return to Public Portal</span>
           </Link>
 
           {/* Brand */}
           <div className="flex items-center gap-3.5 mb-8">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <HeartPulse className="w-6 h-6 stroke-[2.2]" />
-            </div>
+            <img
+              src="/app-icon.png"
+              alt="Arogya Setu"
+              className="w-11 h-11 rounded-xl object-contain shadow-sm shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-slate-900">SevaSetu</span>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="font-headline text-xl font-bold tracking-tight text-[#0F172A]">Arogya Setu</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full bg-[#EBF7F5] text-[#146C63] border border-[#D4EAE5]">
                   ABDM Ready
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-semibold">National Health Access Platform</p>
+              <p className="text-xs text-[#64748B] font-medium mt-0.5">Voice-First Healthcare Access</p>
             </div>
           </div>
 
           {/* Stepper Progress Indicator */}
-          <div className="space-y-4 mb-10">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <div className="space-y-4 mb-9">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#64748B] uppercase tracking-[0.12em]">
               <span>Onboarding Progress</span>
-              <span className="text-blue-600 font-black">Step {currentStep} of 3</span>
+              <span className="text-[#146C63]">Step {currentStep} of 3</span>
             </div>
 
-            <div className="space-y-3">
-              {[
-                { step: 1, title: "Account & Credentials", desc: "Identity, email, and secure password" },
-                { step: 2, title: "Clinical Demographics", desc: "Vitals, blood group, and live BMI" },
-                { step: 3, title: "Health Context & Emergency", desc: "District, allergies, and emergency next-of-kin" },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  onClick={() => {
-                    if (item.step < currentStep) setCurrentStep(item.step as any);
-                  }}
-                  className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
-                    currentStep === item.step
-                      ? "border-blue-500/80 bg-blue-50/70 shadow-sm"
-                      : currentStep > item.step
-                      ? "border-slate-200 bg-white hover:bg-slate-50 cursor-pointer"
-                      : "border-slate-100 bg-slate-50/50 opacity-60"
-                  }`}
-                >
+            <div className="space-y-2.5">
+              {ONBOARDING_STEPS.map((item) => {
+                const isDone = currentStep > item.step;
+                const isActive = currentStep === item.step;
+                return (
                   <div
-                    className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
-                      currentStep > item.step
-                        ? "bg-emerald-600 text-white"
-                        : currentStep === item.step
-                        ? "bg-blue-600 text-white"
-                        : "bg-slate-200 text-slate-600"
+                    key={item.step}
+                    onClick={() => {
+                      if (item.step < currentStep) setCurrentStep(item.step);
+                    }}
+                    className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3 ${
+                      isActive
+                        ? "border-[#CBE5DF] bg-[#EBF7F5]"
+                        : isDone
+                          ? "border-[#E4ECE9] bg-white hover:border-[#CBE5DF] cursor-pointer"
+                          : "border-[#EFF4F2] bg-[#FAFCFB] opacity-70"
                     }`}
                   >
-                    {currentStep > item.step ? <CheckCircle2 className="w-4 h-4" /> : item.step}
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                        isDone || isActive
+                          ? "bg-[#146C63] text-white"
+                          : "bg-white border border-[#DCE6E3] text-[#64748B]"
+                      }`}
+                    >
+                      {isDone ? <CheckCircle2 className="w-4 h-4" /> : item.step}
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold text-[#0F172A] leading-tight">{item.title}</h3>
+                      <p className="text-[11px] text-[#52606D] mt-0.5">{item.desc}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-slate-900 leading-tight">{item.title}</h3>
-                    <p className="text-[11px] text-slate-500 font-medium mt-0.5">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
           {/* Live Clinical Summary Preview Card */}
-          <div className="p-4 rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-blue-50/30 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+          <div className="p-4 rounded-2xl border border-[#E4ECE9] bg-[#FAFCFB] space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-[#0F172A]">
               <span className="flex items-center gap-1.5">
-                <IdCard className="w-4 h-4 text-blue-600" /> Clinical Pass Preview
+                <IdCard className="w-4 h-4 text-[#146C63]" />
+                <span>Clinical Pass Preview</span>
               </span>
-              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <span className="text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[#EBF7F5] text-[#146C63]">
                 {district || "India"}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2 rounded-xl bg-white border border-slate-200/70">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Blood Group</span>
-                <span className="font-black text-slate-900">{bloodGroup || "—"}</span>
+              <div className="p-2.5 rounded-xl bg-white border border-[#E6EEEC]">
+                <span className="text-[10px] text-[#64748B] font-bold uppercase block">Blood Group</span>
+                <span className="font-bold text-[#0F172A]">{bloodGroup || "—"}</span>
               </div>
-              <div className="p-2 rounded-xl bg-white border border-slate-200/70">
-                <span className="text-[10px] text-slate-400 font-bold uppercase block">Computed BMI</span>
-                <span className="font-black text-slate-900">
-                  {bmiCalculation ? `${bmiCalculation.value}` : "—"}
-                </span>
+              <div className="p-2.5 rounded-xl bg-white border border-[#E6EEEC]">
+                <span className="text-[10px] text-[#64748B] font-bold uppercase block">Computed BMI</span>
+                <span className="font-bold text-[#0F172A]">{bmiCalculation ? `${bmiCalculation.value}` : "—"}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Security badge */}
-        <div className="pt-6 border-t border-slate-200/80 flex items-center justify-between text-slate-400 text-xs">
+        <div className="pt-6 border-t border-[#EFF4F2] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span className="text-[11px] font-semibold text-slate-600">ABDM & HIPAA Compliant</span>
+            <ShieldCheck className="w-4 h-4 text-[#146C63]" />
+            <span className="text-[11px] font-semibold text-[#475569]">ABDM &amp; HIPAA Compliant</span>
           </div>
-          <span className="text-[10px] font-bold uppercase text-slate-400">256-Bit SSL</span>
+          <span className="text-[10px] font-bold uppercase text-[#64748B]">256-Bit SSL</span>
         </div>
-      </div>
+      </aside>
 
       {/* Right Onboarding Form Column */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 overflow-y-auto">
+      <main className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10 lg:p-12 overflow-y-auto relative z-10">
         <div className="w-full max-w-xl space-y-6">
           {/* Mobile Back & Step Header */}
-          <div className="lg:hidden flex items-center justify-between mb-2">
-            <Link to="/" className="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-slate-900">
-              <ChevronLeft className="w-4 h-4" /> Home
+          <div className="lg:hidden flex items-center justify-between pb-1">
+            <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+              <ChevronLeft className="w-4 h-4" />
+              <span>Home</span>
             </Link>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-blue-600">
-              Step {currentStep} of 3
+            <div className="flex items-center gap-2">
+              <img src="/app-icon.png" alt="Arogya Setu" className="w-6 h-6 rounded-md object-contain" />
+              <span className="text-xs font-bold text-[#146C63]">Step {currentStep} of 3</span>
             </div>
           </div>
 
           {/* Form Header */}
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">Arogya Setu Registration</p>
+            <h1 className="font-headline text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A]">
               {currentStep === 1 && "Create Your Clinical Profile"}
               {currentStep === 2 && "Physiological Vitals & Demographics"}
               {currentStep === 3 && "Health Context & Emergency Contacts"}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            <p className="text-xs sm:text-sm text-[#52606D]">
               {currentStep === 1 && "Register your digital health identity for instant AI triage & record syncing."}
               {currentStep === 2 && "These parameters power live clinical advice and emergency dosing recommendations."}
               {currentStep === 3 && "Ensures emergency next-of-kin alerts and personalized drug allergy screening."}
@@ -423,10 +427,10 @@ const Signup: React.FC = () => {
                 type="button"
                 onClick={handleGoogleSignup}
                 disabled={isGoogleLoading || isLoading}
-                className="w-full h-12 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm rounded-2xl border border-slate-200/90 shadow-sm transition-all flex items-center justify-center gap-3 active:scale-[0.99] cursor-pointer"
+                className="w-full h-12 bg-white hover:bg-[#F4F9F8] active:bg-[#EBF7F5] text-[#0F172A] font-semibold text-sm rounded-xl border border-[#DCE6E3] shadow-sm transition-all flex items-center justify-center gap-3 active:scale-[0.99] cursor-pointer"
               >
                 {isGoogleLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                  <Loader2 className="w-5 h-5 animate-spin text-[#146C63]" />
                 ) : (
                   <>
                     <GoogleIcon className="w-5 h-5" />
@@ -436,8 +440,8 @@ const Signup: React.FC = () => {
               </button>
 
               <div className="relative flex items-center justify-center">
-                <div className="border-t border-slate-200 w-full" />
-                <span className="bg-[#F8FAFC] px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                <div className="border-t border-[#E4ECE9] w-full" />
+                <span className="bg-[#FAFCFB] px-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B] shrink-0">
                   or register with clinical form
                 </span>
               </div>
@@ -448,11 +452,10 @@ const Signup: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* ================= STEP 1: CREDENTIALS ================= */}
             {currentStep === 1 && (
-              <div className="space-y-4 animate-in fade-in duration-300">
-                {/* Full Legal Name */}
+              <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-slate-400" /> Legal Full Name *
+                  <label className={LABEL_CLASS}>
+                    <User className="w-3.5 h-3.5 text-[#146C63]" /> Legal Full Name *
                   </label>
                   <input
                     type="text"
@@ -460,46 +463,43 @@ const Signup: React.FC = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Rahul Sharma"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
-                {/* Email Address */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-slate-400" /> Email Address *
+                  <label className={LABEL_CLASS}>
+                    <Mail className="w-3.5 h-3.5 text-[#146C63]" /> Email Address *
                   </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="e.g. rahul@sevasetu.in"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm"
+                    placeholder="e.g. name@arogyasetu.in"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
-                {/* Mobile Phone Number */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <Smartphone className="w-3.5 h-3.5 text-slate-400" /> Mobile Phone (Optional)
+                  <label className={LABEL_CLASS}>
+                    <Smartphone className="w-3.5 h-3.5 text-[#146C63]" /> Mobile Phone (Optional)
                   </label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
-                {/* Password with Strength Meter */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-slate-400" /> Create Access Password *
+                    <label className={LABEL_CLASS}>
+                      <Lock className="w-3.5 h-3.5 text-[#146C63]" /> Create Access Password *
                     </label>
-                    <span className="text-[11px] font-bold text-slate-500">{passwordStrength.text}</span>
+                    <span className="text-[11px] font-semibold text-[#64748B]">{passwordStrength.text}</span>
                   </div>
                   <div className="relative">
                     <input
@@ -509,29 +509,33 @@ const Signup: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 8 characters with numbers & symbols"
-                      className="w-full h-11 pl-3.5 pr-10 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm"
+                      className={`${INPUT_CLASS} pr-10`}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] p-0.5 cursor-pointer"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
 
-                  {/* Password Progress Bars */}
                   <div className="grid grid-cols-3 gap-1.5 pt-1">
-                    <div className={`h-1.5 rounded-full transition-all ${passwordStrength.level >= 1 ? passwordStrength.color : "bg-slate-200"}`} />
-                    <div className={`h-1.5 rounded-full transition-all ${passwordStrength.level >= 2 ? passwordStrength.color : "bg-slate-200"}`} />
-                    <div className={`h-1.5 rounded-full transition-all ${passwordStrength.level >= 3 ? passwordStrength.color : "bg-slate-200"}`} />
+                    {[1, 2, 3].map((lvl) => (
+                      <div
+                        key={lvl}
+                        className={`h-1.5 rounded-full transition-all ${
+                          passwordStrength.level >= lvl ? passwordStrength.color : "bg-[#E2ECE9]"
+                        }`}
+                      />
+                    ))}
                   </div>
                 </div>
 
-                {/* Confirm Password */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-slate-400" /> Confirm Password *
+                  <label className={LABEL_CLASS}>
+                    <Lock className="w-3.5 h-3.5 text-[#146C63]" /> Confirm Password *
                   </label>
                   <input
                     type={showPassword ? "text" : "password"}
@@ -539,14 +543,14 @@ const Signup: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repeat password"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all shadow-sm"
+                    className={INPUT_CLASS}
                   />
                 </div>
 
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="w-full h-12 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-2xl font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer mt-4"
+                  className="w-full h-12 bg-[#146C63] hover:bg-[#0F5951] active:scale-[0.99] text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer mt-4"
                 >
                   <span>Continue to Demographics</span>
                   <ArrowRight className="w-4 h-4" />
@@ -556,12 +560,11 @@ const Signup: React.FC = () => {
 
             {/* ================= STEP 2: DEMOGRAPHICS & LIVE BMI ================= */}
             {currentStep === 2 && (
-              <div className="space-y-4 animate-in fade-in duration-300">
+              <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
-                  {/* Age */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" /> Age (Years) *
+                    <label className={LABEL_CLASS}>
+                      <Calendar className="w-3.5 h-3.5 text-[#146C63]" /> Age (Years) *
                     </label>
                     <input
                       type="number"
@@ -570,20 +573,15 @@ const Signup: React.FC = () => {
                       max={120}
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
-                  {/* Gender */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-slate-400" /> Biological Gender
+                    <label className={LABEL_CLASS}>
+                      <User className="w-3.5 h-3.5 text-[#146C63]" /> Biological Gender
                     </label>
-                    <select
-                      value={gender}
-                      onChange={(e) => setGender(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
-                    >
+                    <select value={gender} onChange={(e) => setGender(e.target.value)} className={INPUT_CLASS}>
                       {GENDERS.map((g) => (
                         <option key={g} value={g}>
                           {g}
@@ -593,9 +591,8 @@ const Signup: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Blood Group */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
+                  <label className={LABEL_CLASS}>
                     <Droplets className="w-3.5 h-3.5 text-rose-500" /> Blood Group *
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -604,10 +601,10 @@ const Signup: React.FC = () => {
                         type="button"
                         key={bg}
                         onClick={() => setBloodGroup(bg)}
-                        className={`h-10 rounded-xl font-black text-xs border transition-all cursor-pointer ${
+                        className={`h-10 rounded-xl font-bold text-xs border transition-all cursor-pointer ${
                           bloodGroup === bg
-                            ? "bg-rose-50 text-rose-700 border-rose-400 shadow-sm"
-                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                            ? "bg-[#EBF7F5] text-[#146C63] border-[#146C63] shadow-sm"
+                            : "bg-white text-[#334155] border-[#DCE6E3] hover:bg-[#F4F9F8]"
                         }`}
                       >
                         {bg}
@@ -616,11 +613,10 @@ const Signup: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Height & Weight with Live Calculated BMI */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                      <Ruler className="w-3.5 h-3.5 text-blue-500" /> Height (cm) *
+                    <label className={LABEL_CLASS}>
+                      <Ruler className="w-3.5 h-3.5 text-[#146C63]" /> Height (cm) *
                     </label>
                     <input
                       type="number"
@@ -630,13 +626,13 @@ const Signup: React.FC = () => {
                       value={height}
                       onChange={(e) => setHeight(e.target.value)}
                       placeholder="e.g. 174"
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                      <Weight className="w-3.5 h-3.5 text-indigo-500" /> Weight (kg) *
+                    <label className={LABEL_CLASS}>
+                      <Weight className="w-3.5 h-3.5 text-[#146C63]" /> Weight (kg) *
                     </label>
                     <input
                       type="number"
@@ -646,46 +642,44 @@ const Signup: React.FC = () => {
                       value={weight}
                       onChange={(e) => setWeight(e.target.value)}
                       placeholder="e.g. 68"
-                      className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
                 </div>
 
-                {/* Live Computed BMI Card */}
                 {bmiCalculation && (
-                  <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-white border border-[#E4ECE9] shadow-sm flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-black">
+                      <div className="w-10 h-10 rounded-xl bg-[#EBF7F5] text-[#146C63] flex items-center justify-center">
                         <Activity className="w-5 h-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#64748B] block">
                           Real-Time Computed BMI
                         </span>
-                        <span className="text-lg font-black text-slate-900">
-                          {bmiCalculation.value} <span className="text-xs font-medium text-slate-500">kg/m²</span>
+                        <span className="text-lg font-bold text-[#0F172A]">
+                          {bmiCalculation.value} <span className="text-xs font-medium text-[#64748B]">kg/m²</span>
                         </span>
                       </div>
                     </div>
-                    <span className={`text-xs font-bold px-3 py-1 rounded-full border ${bmiCalculation.colorClass}`}>
+                    <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${bmiCalculation.colorClass}`}>
                       {bmiCalculation.category}
                     </span>
                   </div>
                 )}
 
-                {/* Stepper Navigation */}
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={handleBack}
-                    className="w-1/3 h-12 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl font-bold text-sm border border-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-1/3 h-12 bg-white hover:bg-[#F4F9F8] text-[#334155] rounded-xl font-semibold text-sm border border-[#DCE6E3] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" /> Back
                   </button>
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="w-2/3 h-12 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-2xl font-bold text-sm shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-2/3 h-12 bg-[#146C63] hover:bg-[#0F5951] text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Continue to Health Context</span>
                     <ArrowRight className="w-4 h-4" />
@@ -696,11 +690,10 @@ const Signup: React.FC = () => {
 
             {/* ================= STEP 3: EMERGENCY & CONTEXT ================= */}
             {currentStep === 3 && (
-              <div className="space-y-4 animate-in fade-in duration-300">
-                {/* District / City */}
+              <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-blue-500" /> Residential District / City *
+                  <label className={LABEL_CLASS}>
+                    <MapPin className="w-3.5 h-3.5 text-[#146C63]" /> Residential District / City *
                   </label>
                   <input
                     type="text"
@@ -709,7 +702,7 @@ const Signup: React.FC = () => {
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     placeholder="e.g. Mumbai"
-                    className="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
+                    className={INPUT_CLASS}
                   />
                   <datalist id="district-options">
                     {POPULAR_DISTRICTS.map((d) => (
@@ -718,29 +711,27 @@ const Signup: React.FC = () => {
                   </datalist>
                 </div>
 
-                {/* Primary Condition / Clinical Goal */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center gap-1.5">
-                    <Stethoscope className="w-3.5 h-3.5 text-indigo-500" /> Primary Health Focus / Condition
+                  <label className={LABEL_CLASS}>
+                    <Stethoscope className="w-3.5 h-3.5 text-[#146C63]" /> Primary Health Focus / Condition
                   </label>
                   <select
                     value={primaryCondition}
                     onChange={(e) => setPrimaryCondition(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 shadow-sm"
+                    className={INPUT_CLASS}
                   >
                     <option value="None (Preventive Fitness)">None (General Preventive Fitness)</option>
                     <option value="Hypertension (Blood Pressure)">Hypertension (High Blood Pressure)</option>
                     <option value="Type 2 Diabetes Mellitus">Type 2 Diabetes Mellitus</option>
                     <option value="Asthma / Respiratory">Asthma / Chronic Respiratory Care</option>
                     <option value="Thyroid Disorder">Thyroid Disorder</option>
-                    <option value="Maternal & Prenatal Care">Maternal & Prenatal Care</option>
+                    <option value="Maternal & Prenatal Care">Maternal &amp; Prenatal Care</option>
                     <option value="Cardiovascular Care">Cardiovascular Health</option>
                   </select>
                 </div>
 
-                {/* Emergency Contact Name & Phone */}
-                <div className="p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 space-y-2.5">
-                  <span className="text-xs font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
+                <div className="p-3.5 rounded-2xl border border-[#E4ECE9] bg-white space-y-2.5">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#334155] flex items-center gap-1.5">
                     <PhoneCall className="w-3.5 h-3.5 text-rose-500" /> Emergency Next-of-Kin Contact
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -749,35 +740,33 @@ const Signup: React.FC = () => {
                       placeholder="Contact Name (e.g. Mother)"
                       value={emergencyName}
                       onChange={(e) => setEmergencyName(e.target.value)}
-                      className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm"
+                      className="h-10 px-3 rounded-xl border border-[#DCE6E3] bg-[#FAFCFB] text-xs font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#146C63]/15 focus:border-[#146C63]"
                     />
                     <input
                       type="tel"
                       placeholder="Phone (+91 98201...)"
                       value={emergencyPhone}
                       onChange={(e) => setEmergencyPhone(e.target.value)}
-                      className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm"
+                      className="h-10 px-3 rounded-xl border border-[#DCE6E3] bg-[#FAFCFB] text-xs font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#146C63]/15 focus:border-[#146C63]"
                     />
                   </div>
                 </div>
 
-                {/* Known Allergies Tag Manager */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wide text-slate-600 flex items-center justify-between">
+                  <label className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#475569] flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" /> Known Drug & Environmental Allergies
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-500" /> Known Drug &amp; Environmental Allergies
                     </span>
-                    <span className="text-[10px] text-slate-400 font-semibold">Critical for safe prescriptions</span>
+                    <span className="text-[10px] text-[#64748B] font-semibold">Critical for safe prescriptions</span>
                   </label>
 
-                  {/* Active Selected Allergy Badges */}
-                  <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 rounded-xl bg-white border border-slate-200/90">
+                  <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 rounded-xl bg-white border border-[#DCE6E3]">
                     {allergies.map((tag) => (
                       <span
                         key={tag}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                           tag === "None"
-                            ? "bg-slate-100 text-slate-600 border-slate-200"
+                            ? "bg-[#F4F9F8] text-[#475569] border-[#E4ECE9]"
                             : "bg-rose-50 text-rose-700 border-rose-200"
                         }`}
                       >
@@ -795,17 +784,16 @@ const Signup: React.FC = () => {
                     ))}
                   </div>
 
-                  {/* Quick-Pick Suggested Chips */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {QUICK_ALLERGIES.map((qa) => (
                       <button
                         type="button"
                         key={qa}
                         onClick={() => toggleAllergy(qa)}
-                        className={`text-[11px] font-bold px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
+                        className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
                           allergies.includes(qa)
-                            ? "bg-blue-50 text-blue-700 border-blue-300"
-                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                            ? "bg-[#EBF7F5] text-[#146C63] border-[#CBE5DF]"
+                            : "bg-white text-[#475569] border-[#DCE6E3] hover:bg-[#F4F9F8]"
                         }`}
                       >
                         + {qa}
@@ -814,41 +802,39 @@ const Signup: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Ayushman ABHA ID Generation Toggle */}
-                <label className="p-3.5 rounded-2xl border border-blue-200/80 bg-blue-50/50 flex items-center justify-between cursor-pointer hover:bg-blue-50 transition-colors">
+                <label className="p-3.5 rounded-2xl border border-[#CBE5DF] bg-[#EBF7F5] flex items-center justify-between cursor-pointer hover:border-[#146C63]/50 transition-colors">
                   <div className="space-y-0.5 pr-2">
-                    <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                    <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#146C63]" />
                       Auto-generate Ayushman ABHA Health ID
                     </span>
-                    <p className="text-[11px] text-slate-500 font-medium">
-                      Assigns a certified 14-digit ABDM ID (e.g. 91-8273-4920-1124) with ceramic card visual pass.
+                    <p className="text-[11px] text-[#4A5D5A] leading-relaxed">
+                      Assigns a certified 14-digit ABDM ID (e.g. 91-8273-4920-1124) with digital pass.
                     </p>
                   </div>
                   <input
                     type="checkbox"
                     checked={generateAbha}
                     onChange={(e) => setGenerateAbha(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+                    className="w-4 h-4 accent-[#146C63] rounded border-[#CBE5DF]"
                   />
                 </label>
 
-                {/* Stepper Navigation & Submit */}
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="button"
                     onClick={handleBack}
-                    className="w-1/3 h-12 bg-white hover:bg-slate-50 text-slate-700 rounded-2xl font-bold text-sm border border-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-1/3 h-12 bg-white hover:bg-[#F4F9F8] text-[#334155] rounded-xl font-semibold text-sm border border-[#DCE6E3] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" /> Back
                   </button>
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-2/3 h-12 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-2xl font-bold text-sm shadow-md shadow-slate-900/10 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-2/3 h-12 bg-[#146C63] hover:bg-[#0F5951] active:scale-[0.99] text-white rounded-xl font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isLoading ? (
-                      <Loader2 className="w-5 h-5 animate-spin text-blue-400" />
+                      <Loader2 className="w-5 h-5 animate-spin text-white" />
                     ) : (
                       <>
                         <span>Complete Registration</span>
@@ -863,21 +849,21 @@ const Signup: React.FC = () => {
 
           {/* Login Link */}
           <div className="pt-2 text-center">
-            <p className="text-xs text-slate-500 font-semibold">
+            <p className="text-xs text-[#52606D] font-medium">
               Already have an account?{" "}
-              <Link to="/login" className="text-blue-600 hover:text-blue-700 font-bold hover:underline">
+              <Link to="/login" className="text-[#146C63] hover:text-[#0F5951] font-semibold hover:underline">
                 Sign In to Portal
               </Link>
             </p>
           </div>
 
           {/* Compliance & Security Strip */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-center gap-2 text-slate-400 text-[11px] font-medium">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <div className="pt-4 border-t border-[#E6EEEC] flex items-center justify-center gap-2 text-[#64748B] text-[11px] font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#146C63] shrink-0" />
             <span>Encrypted Health Record • Sovereign Data Privacy</span>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

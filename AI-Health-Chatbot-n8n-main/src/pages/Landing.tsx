@@ -1,68 +1,193 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useLanguage } from "../contexts/LanguageContext";
-import { useAuth } from "../contexts/AuthContext";
-import { 
-  Heart, 
-  Bot, 
-  ShieldCheck, 
-  ArrowRight, 
-  Smartphone, 
-  Globe, 
-  CheckCircle2, 
-  MessageSquare, 
-  FileText, 
-  HelpingHand,
-  Menu, 
-  X, 
-  Sparkles, 
-  ChevronDown, 
-  Mic, 
-  Camera, 
-  Users, 
-  TrendingUp, 
-  Search, 
-  DownloadCloud, 
-  WifiOff,
+import {
+  ArrowRight,
   Building2,
-  Pill,
-  Activity,
+  Calendar,
+  CalendarCheck,
+  CheckCircle2,
+  ChevronDown,
   FileCheck,
-  Layers,
-  Lock,
-  Database,
-  MapPin,
-  Volume2,
-  Stethoscope,
-  BadgeCheck,
-  Award,
-  Check,
+  FileText,
+  Globe,
+  Menu,
+  Mic,
   PhoneCall,
-  Clock,
-  ArrowUpRight,
-  ShieldAlert,
-  Zap,
-  CheckCheck
+  ShieldCheck,
+  Sparkles,
+  Users,
+  X,
 } from "lucide-react";
-import { usePWAInstall } from "../hooks/usePWAInstall";
+import { useAuth } from "../contexts/AuthContext";
+import { useLanguage } from "../contexts/LanguageContext";
 import { useConversationalVoice } from "../hooks/useConversationalVoice";
 import { ConversationalModal } from "../components/ConversationalModal";
 
+type LandingLang = "en" | "hi" | "mr";
+
+interface LangOption {
+  code: LandingLang;
+  label: string;
+  shortLabel: string;
+  sampleQuote: string;
+}
+
+const LANG_OPTIONS: LangOption[] = [
+  {
+    code: "en",
+    label: "English",
+    shortLabel: "En",
+    sampleQuote: '"I have had a mild fever and body ache since yesterday morning..."',
+  },
+  {
+    code: "hi",
+    label: "हिन्दी",
+    shortLabel: "हिन्दी",
+    sampleQuote: '"कल सुबह से हल्का बुखार और बदन दर्द है, आगे क्या करना चाहिए?"',
+  },
+  {
+    code: "mr",
+    label: "मराठी",
+    shortLabel: "मराठी",
+    sampleQuote: '"काल सकाळपासून सौम्य ताप आणि अंगदुखी आहे, पुढे काय करावे?"',
+  },
+];
+
+const NAV_ITEMS = [
+  { label: "How It Works", href: "#how-it-works" },
+  { label: "Features", href: "#capabilities" },
+  { label: "About", href: "#safety" },
+];
+
+const STEP_ITEMS = [
+  {
+    number: "01",
+    title: "Speak Naturally",
+    desc: "Share your health concern in your preferred language.",
+    icon: Mic,
+  },
+  {
+    number: "02",
+    title: "Review Your Summary",
+    desc: "Check the captured information and correct anything that needs changing.",
+    icon: FileText,
+  },
+  {
+    number: "03",
+    title: "Access Healthcare",
+    desc: "Explore available hospitals and continue with appointment booking when needed.",
+    icon: Building2,
+  },
+];
+
+const SECONDARY_CAPABILITIES = [
+  {
+    tag: "CONVERSATIONAL",
+    title: "Symptom intake",
+    desc: "Captures concerns and prepares a clear summary without claiming to diagnose.",
+    icon: FileText,
+  },
+  {
+    tag: "CARE DIRECTORY",
+    title: "Hospital discovery",
+    desc: "Explore hospital locations through the connected Arogya Setu system.",
+    icon: Building2,
+  },
+  {
+    tag: "SCHEDULING",
+    title: "Appointment booking",
+    desc: "Find available appointment options and confirm bookings through the main experience.",
+    icon: Calendar,
+  },
+];
+
+const PATHWAY_STEPS = [
+  {
+    step: 1,
+    title: "Share your concern",
+    desc: "Speak naturally in Marathi, Hindi, or English",
+    action: "voice" as const,
+  },
+  {
+    step: 2,
+    title: "Review & confirm summary",
+    desc: "Edit or clarify any details before moving forward",
+    action: "voice" as const,
+  },
+  {
+    step: 3,
+    title: "Explore hospitals & book",
+    desc: "View available clinics nearby and confirm an appointment",
+    action: "directory" as const,
+  },
+];
+
+const SAFETY_ITEMS = [
+  {
+    icon: Mic,
+    text: "You remain in control of your conversation.",
+  },
+  {
+    icon: FileCheck,
+    text: "Review and confirm your information.",
+  },
+  {
+    icon: ShieldCheck,
+    text: "No automatic diagnosis or prescription.",
+  },
+  {
+    icon: PhoneCall,
+    text: "Emergency warning signs are handled separately from routine conversations.",
+  },
+  {
+    icon: CalendarCheck,
+    text: "Appointment booking requires explicit confirmation.",
+  },
+];
+
+const WAVEFORM_HEIGHTS = [8, 14, 18, 11, 20, 15, 9, 17, 22, 13, 16, 10, 14, 8];
+
 const Landing: React.FC = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [activeFaqCategory, setActiveFaqCategory] = useState<string>("all");
-  const [activeBentoTab, setActiveBentoTab] = useState<"consult" | "scan" | "schemes">("consult");
-  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
-  const [voiceLanguage, setVoiceLanguage] = useState<string>("auto");
-  const { language, setLanguage, t } = useLanguage();
   const { user } = useAuth();
-  const { installPrompt, isInstalled, handleInstall } = usePWAInstall();
+  const { setLanguage } = useLanguage();
+
+  const [selectedLang, setSelectedLang] = useState<LandingLang>("en");
+  const [voiceLanguage, setVoiceLanguage] = useState<string>("auto");
+  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const langDropdownRef = useRef<HTMLDivElement>(null);
 
   const conversationalVoice = useConversationalVoice({
     language: voiceLanguage,
     userId: user?.id || "guest_patient",
   });
+
+  useEffect(() => {
+    document.title = "Arogya Setu | Voice-First Healthcare Access";
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const currentLangOption = LANG_OPTIONS.find((item) => item.code === selectedLang) ?? LANG_OPTIONS[0];
+
+  const handleSelectLanguage = (code: LandingLang) => {
+    setSelectedLang(code);
+    setVoiceLanguage(code);
+    if (code === "en" || code === "hi") {
+      setLanguage(code);
+    }
+    setLangMenuOpen(false);
+  };
 
   const handleStartVoiceAI = () => {
     if (isVoiceModalOpen) return;
@@ -75,1030 +200,710 @@ const Landing: React.FC = () => {
     setIsVoiceModalOpen(false);
   };
 
-  useEffect(() => {
-    document.title = "SevaSetu AI | Healthcare Simplified for Bharat";
-  }, []);
-
-  const faqItems = [
-    { 
-      category: "privacy",
-      q: "Is my medical data and voice consultation private?", 
-      a: "Yes, 100%. SevaSetu AI adheres strictly to the Digital Personal Data Protection (DPDP) Act 2023 and the National Digital Health Mission (NDHM) guidelines. Consultations are analyzed in ephemeral memory with 256-bit encryption and are never sold or shared with commercial entities." 
-    },
-    { 
-      category: "schemes",
-      q: "How does the Government Scheme Wizard verify my eligibility?", 
-      a: "Our automated wizard indexes over 40+ national and state health welfare programs (including Ayushman Bharat PM-JAY, RSBY, and state-specific trusts). By matching your district, income tier, and diagnosed condition, it computes exact eligibility and gives direct 1-click application links." 
-    },
-    { 
-      category: "accuracy",
-      q: "How accurate is the multimodal report interpretation?", 
-      a: "Our Vision AI is tuned on clinical diagnostic standards (ICD-10, LOINC) to accurately parse blood parameters, radiological impressions, and doctor handwriting. It converts complex lab jargon into simplified, clear advice in your regional language. It serves as an assistive triage aid, not a clinical replacement for a doctor." 
-    },
-    { 
-      category: "offline",
-      q: "Does SevaSetu work without active internet in remote villages?", 
-      a: "Yes. Our platform includes a 100% offline First-Aid Pocketbook operating via ServiceWorker caching. It provides instant emergency guidance for cardiac arrest, snake bites, heatstroke, and maternal labor even in zero-network rural zones." 
-    },
-    { 
-      category: "generics",
-      q: "How do I find Jan Aushadhi generic medicines near me?", 
-      a: "SevaSetu incorporates real-time indexing of 1,900+ Pradhan Mantri Bhartiya Janaushadhi Pariyojana (PMBJP) generic salts and 10,000+ Kendras nationwide. You can search any branded medicine (e.g. Augmentin, Telma, Glycomet) to immediately see the 70%–90% cheaper generic equivalent and nearby kendra locations." 
+  const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
     }
-  ];
-
-  const filteredFaqs = activeFaqCategory === "all" 
-    ? faqItems 
-    : faqItems.filter(item => item.category === activeFaqCategory);
+  };
 
   return (
-    <div className="bg-[#F8FAFC] font-sans text-slate-900 min-h-screen overflow-x-hidden selection:bg-blue-100 selection:text-blue-700">
-      
+    <div className="min-h-screen bg-[#FAFCFB] text-[#0F172A] font-sans antialiased selection:bg-[#D5EEE9] selection:text-[#0E564E] overflow-x-hidden">
       {/* ========================================================= */}
-      {/* 0. PREMIUM TOP NAVIGATION BAR                             */}
+      {/* 1. TOP NAVIGATION BAR                                     */}
       {/* ========================================================= */}
-      <nav className="fixed top-0 w-full z-[100] px-4 sm:px-6 py-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-white/80 backdrop-blur-xl border border-slate-200/80 rounded-[28px] px-6 py-3.5 flex items-center justify-between shadow-sm transition-all hover:shadow-md">
-            <Link to="/" className="flex items-center gap-3 group">
-              <img 
-                src="/app-icon.png" 
-                alt="SevaSetu AI" 
-                className="w-10 h-10 rounded-2xl object-contain shadow-md shadow-blue-100 group-hover:scale-105 transition-transform" 
-              />
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-                SevaSetu<span className="text-blue-600">AI</span>
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E6EEEC]">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Brand */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="flex items-center gap-2.5 shrink-0 group"
+          >
+            <img
+              src="/app-icon.png"
+              alt="Arogya Setu"
+              className="w-9 h-9 rounded-xl object-contain shadow-sm shrink-0 transition-transform group-hover:scale-105"
+            />
+            <div className="leading-tight">
+              <span className="block font-headline text-[15px] font-bold tracking-tight text-[#0F172A]">
+                Arogya Setu
               </span>
-            </Link>
-            
-            {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center gap-8 font-bold text-xs uppercase tracking-wider text-slate-500">
-              <a href="#about" className="hover:text-blue-600 transition-colors">Ecosystem</a>
-              <a href="#how-it-works" className="hover:text-blue-600 transition-colors">How it Works</a>
-              <a href="#surveillance" className="hover:text-blue-600 transition-colors">District Radar</a>
-              <a href="#testimonials" className="hover:text-blue-600 transition-colors">Citizen Voices</a>
-              <a href="#faq" className="hover:text-blue-600 transition-colors">FAQ</a>
-              
-              {installPrompt && !isInstalled && (
-                <button 
-                  onClick={handleInstall}
-                  className="flex items-center gap-1.5 text-blue-600 hover:text-blue-700 transition-colors"
-                >
-                  <DownloadCloud className="w-3.5 h-3.5" />
-                  Install App
-                </button>
-              )}
-
-              {/* Language Switcher Pill */}
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                {(['en', 'hi', 'te', 'or'] as const).map((lang) => (
-                  <button 
-                    key={lang}
-                    onClick={() => setLanguage(lang)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase transition-all ${
-                      language === lang 
-                        ? "bg-white text-blue-600 shadow-2xs" 
-                        : "text-slate-400 hover:text-slate-600"
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
-              </div>
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.14em] text-[#64748B]">
+                Voice-First Healthcare Access
+              </span>
             </div>
+          </a>
 
-            <div className="flex items-center gap-3">
-              <Link 
-                to={user ? "/dashboard" : "/login"} 
-                className="hidden sm:inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-2xl font-bold text-xs uppercase tracking-wider shadow-sm shadow-blue-200 active:scale-95 transition-all"
+          {/* Center Navigation */}
+          <nav className="hidden md:flex items-center gap-8" aria-label="Primary navigation">
+            {NAV_ITEMS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-[13px] font-medium text-[#475569] hover:text-[#146C63] transition-colors"
               >
-                {user ? "Open Dashboard" : "Get Started"}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              
-              <button 
-                className="lg:hidden p-2.5 bg-slate-100 text-slate-700 rounded-xl active:scale-90 transition-transform"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                aria-label="Toggle menu"
-              >
-                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+                {item.label}
+              </a>
+            ))}
+          </nav>
 
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-[200] bg-white flex flex-col justify-between p-6 sm:p-8 animate-in fade-in duration-200">
-          <div className="flex items-center justify-between pb-6 border-b border-slate-100">
-            <div className="flex items-center gap-2.5">
-              <img src="/app-icon.png" alt="SevaSetu AI" className="w-9 h-9 rounded-xl" />
-              <span className="text-xl font-black text-slate-900">SevaSetu AI</span>
-            </div>
-            <button 
-              className="p-2 text-slate-400 hover:text-slate-600 rounded-xl"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <X className="w-6 h-6" />
-            </button>
-          </div>
-          
-          <div className="flex flex-col gap-5 py-8">
-            <a href="#about" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-slate-800">Ecosystem</a>
-            <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-slate-800">How it Works</a>
-            <a href="#surveillance" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-slate-800">District Radar</a>
-            <a href="#testimonials" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-slate-800">Citizen Stories</a>
-            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-slate-800">FAQ</a>
-            <Link to="/chat" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-blue-600">Consult AI</Link>
-            <Link to="/schemes" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-emerald-600">Govt Schemes</Link>
-            <Link to="/offline-first-aid" onClick={() => setMobileMenuOpen(false)} className="text-xl font-bold text-amber-600">Offline Pocketbook</Link>
-          </div>
-          
-          <div className="space-y-3">
-            <Link 
-              to={user ? "/dashboard" : "/login"} 
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold text-center text-sm shadow-lg shadow-blue-200 block"
-            >
-              {user ? "Go to Dashboard" : "Get Started Now"}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* HERO SECTION (PRESERVED & INTEGRATED AS REQUESTED)        */}
-      {/* ========================================================= */}
-      <section className="pt-28 md:pt-36 pb-16 px-4 md:px-6 relative">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          <div className="space-y-6 animate-in slide-in-from-left-6 duration-700">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-blue-50/80 backdrop-blur-md rounded-full border border-blue-100 text-blue-700 shadow-sm">
-                <span className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></span>
-                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Bharat Health AI OS v2.0</span>
-              </div>
-              <Link to="/offline-first-aid" className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 hover:bg-amber-100 rounded-full border border-amber-200 text-amber-800 text-[10px] font-bold transition-colors">
-                <WifiOff className="w-3 h-3 text-amber-600" />
-                <span>100% Offline First-Aid Mode</span>
-              </Link>
-            </div>
-            
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 leading-tight">
-              Healthcare, <br/>
-              <span className="text-blue-600 underline decoration-blue-200 decoration-4 underline-offset-4">Simplified</span> for Bharat.
-            </h1>
-            
-            <p className="text-sm md:text-base lg:text-lg text-slate-600 font-medium max-w-xl leading-relaxed">
-              Empowering 800M+ citizens across rural India with conversational symptom analysis, instant government scheme eligibility, and multimodal report scanning in regional languages.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3.5 pt-2">
+          {/* Right Controls */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Language Dropdown */}
+            <div className="relative hidden sm:block" ref={langDropdownRef}>
               <button
                 type="button"
-                onClick={handleStartVoiceAI}
-                className="flex items-center justify-center gap-2.5 bg-teal-600 hover:bg-teal-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-teal-200/70 active:scale-[0.98] transition-all group cursor-pointer"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-expanded={langMenuOpen}
+                aria-haspopup="listbox"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-[#334155] hover:bg-[#F3F8F7] border border-transparent hover:border-[#E2ECE9] transition-colors cursor-pointer"
               >
-                <Mic className="w-4 h-4" />
-                <span>Start Voice AI</span>
+                <Globe className="w-3.5 h-3.5 text-[#146C63]" />
+                <span>{currentLangOption.label}</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-[#64748B] transition-transform ${langMenuOpen ? "rotate-180" : ""}`} />
               </button>
-              <Link to="/chat" className="flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-7 py-3.5 rounded-2xl font-bold text-sm shadow-xl shadow-blue-200 active:scale-95 transition-all group">
-                <MessageSquare className="w-4 h-4" />
-                <span>{user ? "Go to Consultation" : "Talk to Seva AI"}</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link to="/receptionist" className="flex items-center justify-center gap-2 bg-white border border-slate-200 text-slate-800 hover:border-teal-500 hover:text-teal-700 px-6 py-3.5 rounded-2xl font-bold text-sm shadow-sm transition-all active:scale-95">
-                <Building2 className="w-4 h-4 text-teal-600" />
-                <span>Clinic Desk</span>
+
+              {langMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label="Select language"
+                  className="absolute right-0 mt-1.5 w-36 rounded-xl bg-white border border-[#E2ECE9] shadow-lg py-1 z-50"
+                >
+                  {LANG_OPTIONS.map((option) => (
+                    <button
+                      key={option.code}
+                      type="button"
+                      role="option"
+                      aria-selected={selectedLang === option.code}
+                      onClick={() => handleSelectLanguage(option.code)}
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${selectedLang === option.code
+                        ? "bg-[#EBF7F5] text-[#146C63] font-semibold"
+                        : "text-[#334155] hover:bg-[#F8FBFA]"
+                        }`}
+                    >
+                      <span>{option.label}</span>
+                      <span className="text-[10px] text-[#64748B] uppercase">{option.code}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Primary CTA */}
+            <button
+              type="button"
+              onClick={handleStartVoiceAI}
+              className="inline-flex items-center gap-1.5 bg-[#146C63] hover:bg-[#0F5951] text-white px-4 py-2 rounded-[10px] text-xs font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Start Talking</span>
+            </button>
+
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              className="md:hidden p-2 rounded-lg text-[#334155] hover:bg-[#F1F5F4] transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#E6EEEC] bg-white px-4 py-4 space-y-3">
+            <div className="flex flex-col gap-1">
+              {NAV_ITEMS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-[#334155] hover:bg-[#F4F9F8] hover:text-[#146C63]"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <Link
+                to="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg text-sm font-medium text-[#334155] hover:bg-[#F4F9F8] hover:text-[#146C63]"
+              >
+                Explore Healthcare Access
               </Link>
             </div>
-            
-            <div className="flex items-center gap-6 pt-6 border-t border-slate-100">
-              <div className="flex -space-x-2.5">
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="w-10 h-10 rounded-xl border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
-                    <img src={`/avatar-${i}.png`} alt="User" className="w-full h-full object-cover" />
+            <div className="pt-2 border-t border-[#EFF4F2] flex items-center gap-2">
+              {LANG_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => {
+                    handleSelectLanguage(opt.code);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${selectedLang === opt.code
+                    ? "bg-[#EBF7F5] border-[#CBE5DF] text-[#146C63] font-semibold"
+                    : "bg-white border-[#E4ECE9] text-[#475569]"
+                    }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main id="top">
+        {/* ========================================================= */}
+        {/* 2. HERO SECTION                                           */}
+        {/* ========================================================= */}
+        <section className="bg-[#FAFCFB] pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
+          <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              {/* Left Column */}
+              <div className="lg:col-span-6 space-y-6">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">
+                  Speak Freely. In Your Language.
+                </p>
+
+                <h1 className="font-headline text-[38px] sm:text-[46px] lg:text-[54px] font-extrabold tracking-[-0.025em] leading-[1.08] text-[#0F172A]">
+                  Your health
+                  <br />
+                  conversation
+                  <br />
+                  starts{" "}
+                  <span className="text-[#146C63]">
+                    with your
+                    <br />
+                    voice.
+                  </span>
+                </h1>
+
+                <p className="text-[15px] sm:text-base text-[#52606D] leading-[1.65] max-w-[465px]">
+                  Describe how you feel in Marathi, Hindi or English. Arogya Setu helps you share your concerns,
+                  understand the next steps and access healthcare services through a simple voice-first experience.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleStartVoiceAI}
+                    className="inline-flex items-center justify-center gap-2 bg-[#146C63] hover:bg-[#0F5951] text-white px-5 py-3 rounded-[11px] text-sm font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>Start a Conversation</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("healthcare-access")}
+                    className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#F4F9F8] text-[#0F172A] border border-[#DAE5E2] px-5 py-3 rounded-[11px] text-sm font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.04)] active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    <span>Explore Healthcare Services</span>
+                    <ArrowRight className="w-4 h-4 text-[#475569]" />
+                  </button>
+                </div>
+
+                {/* Language row */}
+                <div className="flex items-center gap-2.5 pt-1 text-xs text-[#64748B]">
+                  <span className="w-4 h-px bg-[#CBD5E1]" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5">
+                    {LANG_OPTIONS.map((opt, idx) => (
+                      <React.Fragment key={opt.code}>
+                        {idx > 0 && <span className="text-[#CBD5E1]">·</span>}
+                        <button
+                          type="button"
+                          onClick={() => handleSelectLanguage(opt.code)}
+                          className={`hover:text-[#146C63] transition-colors cursor-pointer ${selectedLang === opt.code ? "text-[#146C63] font-semibold" : "font-medium"
+                            }`}
+                        >
+                          {opt.code === "mr" ? "मराठी" : opt.code === "hi" ? "हिन्दी" : "English"}
+                        </button>
+                      </React.Fragment>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
-              <p className="text-xs font-semibold text-slate-500 leading-tight">
-                Trusted by <br/>
-                <span className="text-slate-900 font-black text-sm">15,000+ Rural Families</span>
+
+              {/* Right Column — Voice Experience Card */}
+              <div className="lg:col-span-6">
+                <div className="bg-white rounded-[24px] p-3.5 sm:p-4 border border-[#E4ECE9] shadow-[0_22px_50px_-15px_rgba(15,23,42,0.08)]">
+                  {/* Top Photo Container */}
+                  <div className="relative rounded-[18px] overflow-hidden aspect-[16/10] bg-[#EEF4F2]">
+                    <img
+                      src="/hero-voice-woman.jpg"
+                      alt="Woman smiling comfortably on her sofa while speaking to Arogya Setu on her phone"
+                      className="w-full h-full object-cover object-center"
+                    />
+
+                    {/* Top-Left Pill */}
+                    <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm shadow-sm text-[11px] font-semibold text-[#0F172A]">
+                      <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
+                      <span>Live listening</span>
+                    </div>
+
+                    {/* Top-Right Pill */}
+                    <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm shadow-sm text-[11px] font-medium text-[#475569]">
+                      <Globe className="w-3 h-3 text-[#146C63]" />
+                      <span>मराठी · हिन्दी · En</span>
+                    </div>
+                  </div>
+
+                  {/* Transcript + Waveform Preview */}
+                  <div className="pt-4 px-1.5 pb-1">
+                    <div className="flex items-center gap-3.5">
+                      <button
+                        type="button"
+                        onClick={handleStartVoiceAI}
+                        aria-label="Start voice conversation"
+                        className="w-10 h-10 rounded-full bg-[#146C63] hover:bg-[#0F5951] text-white flex items-center justify-center shrink-0 shadow-sm transition-transform hover:scale-105 cursor-pointer"
+                      >
+                        <Mic className="w-4 h-4" />
+                      </button>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-[3px] h-5" aria-hidden="true">
+                          {WAVEFORM_HEIGHTS.map((height, idx) => (
+                            <span
+                              key={idx}
+                              style={{
+                                height: `${height}px`,
+                                animationDelay: `${idx * 90}ms`,
+                              }}
+                              className="w-[2.5px] rounded-full bg-[#248A7E] animate-awaaz-wave"
+                            />
+                          ))}
+                        </div>
+                        <p className="text-[12px] sm:text-[13px] text-[#334155] font-medium truncate">
+                          {currentLangOption.sampleQuote}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 pt-3 border-t border-[#F0F5F3] flex items-center justify-between gap-2 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 text-[#64748B] font-medium">
+                        <Sparkles className="w-3.5 h-3.5 text-[#146C63]" />
+                        <span>Symptom &amp; duration captured for review</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleStartVoiceAI}
+                        className="inline-flex items-center gap-1 text-[#146C63] hover:text-[#0F5951] font-semibold hover:underline cursor-pointer shrink-0"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Review summary</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* 3. HOW IT WORKS — THREE CALM STEPS                        */}
+        {/* ========================================================= */}
+        <section id="how-it-works" className="bg-white border-t border-[#EFF4F2] py-20 lg:py-24">
+          <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">How It Works</p>
+              <h2 className="font-headline text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0F172A] mt-2">
+                Three calm steps from voice to care
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[#52606D] mt-2.5 leading-relaxed">
+                Move from speaking naturally to exploring healthcare services at your own pace.
               </p>
             </div>
-          </div>
 
-          <div className="relative group">
-             <div className="w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl border-4 border-white relative">
-                <img 
-                  src="/hero-bg.png" 
-                  alt="Rural Healthcare" 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-transparent to-transparent"></div>
-             </div>
-             
-             {/* Floating Mini Highlight Card */}
-             <div className="absolute -bottom-5 -left-5 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-xl border border-slate-100 max-w-[220px] hidden sm:block">
-                <div className="flex items-center gap-2.5 mb-1.5">
-                  <div className="w-7 h-7 bg-emerald-500 text-white rounded-lg flex items-center justify-center shadow-sm">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600">Schemes Active</span>
-                </div>
-                <p className="text-sm font-black text-slate-800">Ayushman Bharat PM-JAY</p>
-                <p className="text-[10px] text-slate-400 font-medium">₹5 Lakh Cashless Coverage</p>
-             </div>
-          </div>
-        </div>
-      </section>
+            <div className="relative mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+              {/* Connecting hairline across desktop steps */}
+              <div
+                aria-hidden="true"
+                className="hidden md:block absolute top-5 left-12 right-24 h-px bg-[#E3ECEA]"
+              />
 
-      {/* ========================================================= */}
-      {/* 1. SOVEREIGN TRUST & NATIONAL ARCHITECTURE TRUST STRIP    */}
-      {/* ========================================================= */}
-      <section className="py-10 px-4 md:px-6 bg-white border-y border-slate-200/80">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <p className="text-center text-[11px] font-black uppercase tracking-[0.25em] text-slate-400">
-            Architected on India's Sovereign Digital Health Stack & Open Clinical Standards
-          </p>
-          
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 items-center">
-            <div className="flex items-center justify-center gap-2.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:shadow-sm transition-all">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              <div className="text-left">
-                <p className="text-xs font-black text-slate-900">ABDM Compliant</p>
-                <p className="text-[10px] font-bold text-slate-400">NHA Ayushman Bharat</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:shadow-sm transition-all">
-              <Pill className="w-5 h-5 text-amber-600" />
-              <div className="text-left">
-                <p className="text-xs font-black text-slate-900">PMBJP Generic</p>
-                <p className="text-[10px] font-bold text-slate-400">1,900+ Jan Aushadhi</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:shadow-sm transition-all">
-              <Building2 className="w-5 h-5 text-blue-600" />
-              <div className="text-left">
-                <p className="text-xs font-black text-slate-900">30,273 Facilities</p>
-                <p className="text-[10px] font-bold text-slate-400">Sub-50ms Geo Radius</p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:shadow-sm transition-all">
-              <Lock className="w-5 h-5 text-indigo-600" />
-              <div className="text-left">
-                <p className="text-xs font-black text-slate-900">DPDP Act 2023</p>
-                <p className="text-[10px] font-bold text-slate-400">Zero Commercial Sharing</p>
-              </div>
-            </div>
-
-            <div className="col-span-2 md:col-span-1 flex items-center justify-center gap-2.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:shadow-sm transition-all">
-              <Globe className="w-5 h-5 text-rose-600" />
-              <div className="text-left">
-                <p className="text-xs font-black text-slate-900">Multilingual Voice</p>
-                <p className="text-[10px] font-bold text-slate-400">Hindi • Telugu • Odia</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================= */}
-      {/* 2. THE CORE CLINICAL TRIAD (MASTERWORK BENTO ECOSYSTEM)   */}
-      {/* ========================================================= */}
-      <section id="about" className="py-24 px-4 md:px-6 bg-[#F8FAFC]">
-        <div className="max-w-7xl mx-auto space-y-16">
-          
-          {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-                Comprehensive Bharat Care Stack
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                Designed for Human Simplicity, <br/>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600">
-                  Engineered with Clinical Precision.
-                </span>
-              </h2>
-            </div>
-            <p className="text-slate-500 font-semibold text-sm max-w-md">
-              Each capability solves a life-critical barrier in rural healthcare delivery: linguistic alienation, diagnostic illiteracy, and predatory out-of-pocket medical expenses.
-            </p>
-          </div>
-
-          {/* Master Bento Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-12 gap-6">
-            
-            {/* Bento Card 1: Conversational AI Triage (Spans 8 cols) */}
-            <div className="lg:col-span-8 bg-white p-7 sm:p-9 rounded-[32px] border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6 group">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                    <Mic className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-slate-50 text-slate-600 border border-slate-200">
-                    Voice & Multilingual AI
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-2xl font-black text-slate-900 tracking-tight">
-                    Natural Symptom Triage in Your Mother Tongue
-                  </h3>
-                  <p className="text-sm text-slate-500 font-semibold mt-1.5 leading-relaxed max-w-2xl">
-                    Speak naturally in Hindi, Telugu, Odia, Marathi, or English. Seva AI converts conversational rural phrasing into structured clinical triage with differential diagnosis and urgency scoring.
-                  </p>
-                </div>
-              </div>
-
-              {/* Interactive Mock Chat Pill */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 text-xs font-black">
-                    P
-                  </div>
-                  <div className="p-3 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs">
-                    "2 din se tez bukhar hai aur badan dard kar raha hai... kya karun?"
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs font-black">
-                    AI
-                  </div>
-                  <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs font-medium text-emerald-950 space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-200 text-emerald-900 text-[10px] font-black uppercase">Triage: Moderate (Level 3)</span>
-                      <span className="text-[10px] text-emerald-700 font-bold">Monsoon Fever Protocol</span>
+              {STEP_ITEMS.map((step) => {
+                const Icon = step.icon;
+                return (
+                  <div key={step.number} className="relative flex flex-col">
+                    <div className="flex items-center gap-3 relative z-10 bg-white pr-4 w-fit">
+                      <div className="w-10 h-10 rounded-xl bg-[#EBF7F5] text-[#146C63] flex items-center justify-center">
+                        <Icon className="w-[18px] h-[18px]" />
+                      </div>
+                      <span className="text-xs font-semibold text-[#94A3B8] tabular-nums">{step.number}</span>
                     </div>
-                    <p>Paracetamol 650mg is safe. Maintain hydration with ORS. If temperature exceeds 102°F or rashes appear, visit your nearest Civil Hospital for a Dengue platelet test.</p>
+
+                    <h3 className="font-headline text-base font-bold text-[#0F172A] mt-5">{step.title}</h3>
+                    <p className="text-xs sm:text-[13px] text-[#52606D] mt-1.5 leading-relaxed max-w-[300px]">
+                      {step.desc}
+                    </p>
                   </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <Link to="/chat" className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                  Start Interactive Consultation
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-                <span className="text-[11px] font-bold text-slate-400">Zero Subscription Fees</span>
-              </div>
+                );
+              })}
             </div>
-
-            {/* Bento Card 2: Multimodal Scan Vision (Spans 4 cols) */}
-            <div className="lg:col-span-4 bg-white p-7 sm:p-8 rounded-[32px] border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6 group">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                    <Camera className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
-                    Vision OCR & AI
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                    Instant Diagnostic Document Scanner
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1 leading-relaxed">
-                    Snap a photo of blood test panels, doctor prescriptions, or radiology X-rays. Complex Latin terminology is decoded into clear action items.
-                  </p>
-                </div>
-              </div>
-
-              {/* Mini Biomarker Preview Pill */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-700">Hemoglobin (Hb)</span>
-                  <span className="text-emerald-600">13.8 g/dL (Normal)</span>
-                </div>
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-700">Fasting Glucose</span>
-                  <span className="text-blue-600">98 mg/dL (Optimal)</span>
-                </div>
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-700">Chest X-Ray</span>
-                  <span className="text-slate-500">PA View Clear</span>
-                </div>
-              </div>
-
-              <Link to="/analysis" className="text-xs font-bold text-violet-600 hover:text-violet-800 flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                Scan Report Now
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            {/* Bento Card 3: Jan Aushadhi Generic Savings (Spans 4 cols) */}
-            <div className="lg:col-span-4 bg-white p-7 sm:p-8 rounded-[32px] border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6 group">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                    <Pill className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                    PMBJP Savings
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                    Generic Medicine Price Comparator
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1 leading-relaxed">
-                    Instantly replace overpriced branded drugs with certified Pradhan Mantri Jan Aushadhi generic salts at 70% to 90% discount.
-                  </p>
-                </div>
-              </div>
-
-              {/* Price Delta Card */}
-              <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/80 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500 line-through">Augmentin 625 Duo: ₹204</span>
-                  <span className="font-mono font-black text-emerald-700 text-sm">PMBJP: ₹54</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-bold text-amber-900">
-                  <span>Patient Savings: 74%</span>
-                  <span className="text-amber-700">10,000+ Kendras</span>
-                </div>
-              </div>
-
-              <Link to="/health-directory" className="text-xs font-bold text-amber-700 hover:text-amber-900 flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                Find Jan Aushadhi Kendras
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            {/* Bento Card 4: Welfare Scheme Wizard (Spans 4 cols) */}
-            <div className="lg:col-span-4 bg-white p-7 sm:p-8 rounded-[32px] border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6 group">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                    <HelpingHand className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    Sovereign Welfare
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                    Government Welfare Scheme Wizard
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1 leading-relaxed">
-                    Check immediate eligibility for Ayushman Bharat (PM-JAY), Janani Suraksha, and state trusts with zero middleman commissions.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80 space-y-1.5">
-                <p className="text-xs font-bold text-emerald-950">Ayushman Bharat PM-JAY</p>
-                <p className="text-[11px] text-emerald-800 font-medium">₹5,00,000 cashless secondary & tertiary hospital treatment per family/year.</p>
-              </div>
-
-              <Link to="/schemes" className="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                Run Scheme Eligibility Check
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            {/* Bento Card 5: Offline First-Aid Pocketbook (Spans 4 cols) */}
-            <div className="lg:col-span-4 bg-white p-7 sm:p-8 rounded-[32px] border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-6 group">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform">
-                    <WifiOff className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-                  <span className="text-xs font-bold font-mono px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-                    100% Offline
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">
-                    Offline Emergency First-Aid Pocketbook
-                  </h3>
-                  <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1 leading-relaxed">
-                    Critical trauma protocols cached directly on your phone storage. Works without cellular towers or Wi-Fi connectivity.
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-200/80 space-y-1.5">
-                <p className="text-xs font-bold text-rose-950">Snake Bite & Cardiac Arrest Guides</p>
-                <p className="text-[11px] text-rose-800 font-medium">Step-by-step visual resuscitation instructions available offline 24/7.</p>
-              </div>
-
-              <Link to="/offline-first-aid" className="text-xs font-bold text-rose-700 hover:text-rose-900 flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
-                Open Offline Pocketbook
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ========================================================= */}
-      {/* 3. THE 3-STEP CLINICAL JOURNEY (HOW IT WORKS)             */}
-      {/* ========================================================= */}
-      <section id="how-it-works" className="py-24 px-4 md:px-6 bg-white border-y border-slate-200/80">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider">
-              <Clock className="w-3.5 h-3.5 text-blue-600" />
-              Instant 3-Step Journey
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-              From Symptom to Sovereign Care in Minutes
-            </h2>
-            <p className="text-slate-500 font-semibold text-sm sm:text-base">
-              No complex forms, no medical jargon, and zero waiting rooms.
-            </p>
-          </div>
+        {/* ========================================================= */}
+        {/* 4. CORE CAPABILITIES — BENTO GRID                         */}
+        {/* ========================================================= */}
+        <section id="capabilities" className="bg-[#FAFCFB] border-t border-[#EFF4F2] py-20 lg:py-24">
+          <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">Core Capabilities</p>
+              <h2 className="font-headline text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0F172A] mt-2">
+                Designed around natural human speech
+              </h2>
+              <p className="text-sm sm:text-[15px] text-[#52606D] mt-2.5 leading-relaxed">
+                Focused capabilities that remove the friction of forms, menus, and medical jargon.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-            {[
-              {
-                step: "01",
-                title: "Voice or Photo Input",
-                desc: "Send a voice recording in Hindi, Telugu, Odia, or English, or snap a photo of any diagnostic blood test or prescription.",
-                icon: Mic,
-                tag: "Any Dialect",
-                accent: "blue"
-              },
-              {
-                step: "02",
-                title: "Deep Clinical Synthesis",
-                desc: "Our neural triage engine cross-references clinical guidelines, flags abnormal biomarkers, and maps generic medicine substitutes.",
-                icon: Bot,
-                tag: "Clinical AI",
-                accent: "indigo"
-              },
-              {
-                step: "03",
-                title: "Verified Action & Welfare",
-                desc: "Get an actionable summary with nearest empanelled hospitals, matched government subsidies, and 1-click consultation briefs.",
-                icon: ShieldCheck,
-                tag: "Direct Access",
-                accent: "emerald"
-              }
-            ].map((st, i) => (
-              <div 
-                key={i} 
-                className="p-8 rounded-[32px] bg-slate-50 border border-slate-200/90 shadow-2xs hover:bg-white hover:shadow-xl hover:border-slate-300 transition-all flex flex-col justify-between space-y-6 group"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-3xl font-black font-mono text-slate-300 group-hover:text-blue-600 transition-colors">
-                      {st.step}
-                    </span>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 shadow-2xs">
-                      {st.tag}
+            <div className="mt-10 space-y-4">
+              {/* Row 1: Asymmetric 7/5 Split */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E4ECE9] p-6 sm:p-7 flex flex-col justify-between min-h-[192px] shadow-[0_6px_20px_-10px_rgba(15,23,42,0.04)]">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-[#146C63] text-white flex items-center justify-center shrink-0">
+                      <Mic className="w-[18px] h-[18px]" />
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#EBF7F5] text-[#146C63] text-[10px] font-bold uppercase tracking-[0.12em]">
+                      Voice-First
                     </span>
                   </div>
 
-                  <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center text-slate-800 shadow-2xs group-hover:scale-105 transition-transform">
-                    <st.icon className="w-6 h-6 stroke-[2.2]" />
-                  </div>
-
-                  <div>
-                    <h3 className="text-xl font-black text-slate-900 tracking-tight">{st.title}</h3>
-                    <p className="text-xs sm:text-sm text-slate-500 font-semibold mt-1 leading-relaxed">
-                      {st.desc}
+                  <div className="mt-8">
+                    <h3 className="font-headline text-lg font-bold text-[#0F172A]">Voice-first interaction</h3>
+                    <p className="text-xs sm:text-[13px] text-[#52606D] mt-1.5 leading-relaxed max-w-md">
+                      Speak naturally instead of navigating complicated forms. Share concerns in your own words at a
+                      comfortable pace.
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200/60 flex items-center text-xs font-bold text-slate-400 group-hover:text-blue-600 transition-colors">
-                  <span>Seamless Execution</span>
-                  <CheckCheck className="w-4 h-4 ml-auto" />
+                <div className="lg:col-span-5 bg-[#EBF7F5] rounded-2xl border border-[#D4EAE5] p-6 sm:p-7 flex flex-col justify-between min-h-[192px]">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-white text-[#146C63] flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+                      <Globe className="w-[18px] h-[18px]" />
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {["मराठी", "हिन्दी", "En"].map((badge) => (
+                        <span
+                          key={badge}
+                          className="px-2 py-0.5 rounded-md bg-white/95 border border-[#D9ECE7] text-[10px] font-semibold text-[#1E293B]"
+                        >
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-8">
+                    <h3 className="font-headline text-lg font-bold text-[#0F172A]">Multilingual support</h3>
+                    <p className="text-xs sm:text-[13px] text-[#4A5D5A] mt-1.5 leading-relaxed">
+                      Marathi, Hindi and English — switch or speak naturally in the language you are most comfortable
+                      with.
+                    </p>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* ========================================================= */}
-      {/* 4. DISTRICT HEALTH MONITORING & EPIDEMIOLOGY RADAR        */}
-      {/* ========================================================= */}
-      <section id="surveillance" className="py-24 px-4 md:px-6 bg-[#F8FAFC]">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold uppercase tracking-wider">
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
-              Community Surveillance Network
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-              District Epidemiological Protection
-            </h2>
-            <p className="text-slate-500 font-semibold text-sm sm:text-base">
-              Anonymous, aggregated health insights notifying public health officers of seasonal outbreaks before they spread.
-            </p>
-          </div>
+              {/* Row 2: 3 Equal Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {SECONDARY_CAPABILITIES.map((cap) => {
+                  const Icon = cap.icon;
+                  return (
+                    <div
+                      key={cap.title}
+                      className="bg-white rounded-2xl border border-[#E4ECE9] p-6 flex flex-col justify-between space-y-6 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.04)]"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-[#EBF7F5] text-[#146C63] flex items-center justify-center">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
+                          {cap.tag}
+                        </span>
+                      </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            
-            {/* Left Controls & Highlights */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="space-y-3">
-                <h3 className="text-2xl font-black text-slate-900 tracking-tight">
-                  Proactive Disease Outbreak Interception
-                </h3>
-                <p className="text-sm text-slate-600 font-medium leading-relaxed">
-                  Every voice query and report analysis automatically and anonymously contributes to an early-warning telemetry cluster map.
+                      <div>
+                        <h3 className="font-headline text-[15px] font-bold text-[#0F172A]">{cap.title}</h3>
+                        <p className="text-xs text-[#52606D] mt-1.5 leading-relaxed">{cap.desc}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Row 3: Full-width Accessibility Banner */}
+              <div className="bg-white rounded-2xl border border-[#E4ECE9] px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.04)]">
+                <div className="flex items-start sm:items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-[#EBF7F5] text-[#146C63] flex items-center justify-center shrink-0">
+                    <Users className="w-[18px] h-[18px]" />
+                  </div>
+                  <div>
+                    <h3 className="font-headline text-[15px] font-bold text-[#0F172A]">Accessible experience</h3>
+                    <p className="text-xs sm:text-[13px] text-[#52606D] mt-0.5">
+                      Designed for patients, caregivers, and people who prefer speaking over typing.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="self-start sm:self-center px-3 py-1 rounded-full bg-[#EBF7F5] text-[#146C63] text-[10px] font-bold uppercase tracking-[0.12em] shrink-0">
+                  Inclusive Design
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* 5. HEALTHCARE ACCESS — GUIDED CARE PATHWAY                */}
+        {/* ========================================================= */}
+        <section id="healthcare-access" className="bg-white border-t border-[#EFF4F2] py-20 lg:py-24">
+          <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+              {/* Left Copy */}
+              <div className="lg:col-span-5 space-y-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">Healthcare Access</p>
+                <h2 className="font-headline text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0F172A] leading-[1.15]">
+                  From a simple conversation to healthcare access.
+                </h2>
+                <p className="text-sm sm:text-[15px] text-[#52606D] leading-relaxed">
+                  Start by sharing your concern. When you are ready, explore hospitals and available appointment options
+                  through Arogya Setu.
+                </p>
+
+                <div className="pt-1">
+                  <Link
+                    to="/dashboard"
+                    className="inline-flex items-center gap-2 bg-[#146C63] hover:bg-[#0F5951] text-white px-5 py-3 rounded-[11px] text-sm font-semibold shadow-sm active:scale-[0.98] transition-all"
+                  >
+                    <span>Explore Healthcare Access</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Guided Care Pathway Card */}
+              <div className="lg:col-span-7">
+                <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-[#E4ECE9] shadow-[0_22px_50px_-15px_rgba(15,23,42,0.08)]">
+                  <div className="rounded-[16px] overflow-hidden aspect-[16/9] bg-[#EEF4F2]">
+                    <img
+                      src="/clinic-consultation.jpg"
+                      alt="Doctor consulting calmly with a patient in a sunlit clinic"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-4 pb-3 px-1">
+                    <div>
+                      <h3 className="font-headline text-sm font-bold text-[#0F172A]">Guided Care Pathway</h3>
+                      <p className="text-[11px] text-[#64748B]">Voice-to-Clinic Workflow</p>
+                    </div>
+                    <div className="w-8 h-8 rounded-full bg-[#EBF7F5] text-[#146C63] flex items-center justify-center">
+                      <ShieldCheck className="w-4 h-4" />
+                    </div>
+                  </div>
+
+                  {/* Vertical Pathway List */}
+                  <div className="relative space-y-2.5">
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-[14px] top-6 bottom-6 w-px bg-[#DCE8E5]"
+                    />
+
+                    {PATHWAY_STEPS.map((item) => {
+                      const isFinalStep = item.step === 3;
+                      const rowContent = (
+                        <>
+                          <span
+                            className={`relative z-10 w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 transition-colors ${isFinalStep
+                              ? "bg-[#146C63] text-white shadow-sm"
+                              : "bg-white border border-[#D4E2DF] text-[#146C63]"
+                              }`}
+                          >
+                            {isFinalStep ? <Building2 className="w-3.5 h-3.5" /> : item.step}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-[#0F172A]">{item.title}</p>
+                            <p className="text-[11px] text-[#64748B] mt-0.5">{item.desc}</p>
+                          </div>
+                        </>
+                      );
+
+                      const sharedRowClasses = `flex items-center gap-3.5 p-3 rounded-xl border transition-colors ${isFinalStep
+                        ? "bg-[#F4FAF8] border-[#CBE5DF] hover:border-[#146C63]/50"
+                        : "bg-[#FAFCFB] border-[#EDF2F0] hover:border-[#D4E2DF]"
+                        }`;
+
+                      if (item.action === "directory") {
+                        return (
+                          <Link key={item.step} to="/appointment" className={sharedRowClasses}>
+                            {rowContent}
+                          </Link>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={item.step}
+                          type="button"
+                          onClick={handleStartVoiceAI}
+                          className={`${sharedRowClasses} w-full text-left cursor-pointer`}
+                        >
+                          {rowContent}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3.5 pt-3 border-t border-[#F0F5F3] px-1 flex items-center gap-2 text-[11px] text-[#64748B]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#146C63] shrink-0" />
+                    <span>Every booking requires your explicit confirmation</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ========================================================= */}
+        {/* 6. SAFETY & TRUST                                         */}
+        {/* ========================================================= */}
+        <section id="safety" className="bg-[#FAFCFB] border-t border-[#EFF4F2] py-20 lg:py-24">
+          <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+              {/* Left Column */}
+              <div className="lg:col-span-5 space-y-3">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#146C63]">Safety &amp; Trust</p>
+                <h2 className="font-headline text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[#0F172A] leading-[1.15]">
+                  Designed with care. Built around your safety.
+                </h2>
+                <p className="text-sm sm:text-[15px] text-[#52606D] leading-relaxed pt-1">
+                  Clear boundaries and patient control are built into every step of the experience.
                 </p>
               </div>
 
-              <div className="space-y-3.5">
-                {[
-                  {
-                    title: "Predictive Seasonal Spikes",
-                    desc: "AI forecasts vector-borne surges like Dengue, Malaria, and Chikungunya weeks ahead of hospitalization peaks.",
-                    icon: Zap,
-                    accent: "rose"
-                  },
-                  {
-                    title: "Emergency Broadcast Dispatch",
-                    desc: "Instant SMS/WhatsApp advisories dispatched to registered panchayats during heatwaves or water contamination.",
-                    icon: PhoneCall,
-                    accent: "blue"
-                  },
-                  {
-                    title: "Hospital Bed Availability Telemetry",
-                    desc: "Sub-50ms query radius over 30,273 public facilities to redirect trauma admissions to capable emergency centers.",
-                    icon: Building2,
-                    accent: "emerald"
-                  }
-                ].map((feat, i) => (
-                  <div key={i} className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-2xs hover:shadow-sm transition-all flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 text-slate-700">
-                      <feat.icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-black text-slate-900">{feat.title}</h4>
-                      <p className="text-xs text-slate-500 font-semibold mt-0.5 leading-relaxed">{feat.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Visual Simulation Canvas */}
-            <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-[36px] border border-slate-200/90 shadow-md space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                  <h4 className="text-sm font-black text-slate-900 uppercase tracking-wider">Live District Radar</h4>
-                </div>
-                <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-                  Western & Eastern Zones
-                </span>
-              </div>
-
-              {/* Map Canvas Card */}
-              <div className="relative aspect-[16/9] rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 flex items-center justify-center">
-                <img 
-                  src="https://images.unsplash.com/photo-1527613426441-4da17471b66d?auto=format&fit=crop&w=1200&q=80" 
-                  alt="Telemetry Radar" 
-                  className="w-full h-full object-cover opacity-40 grayscale"
-                />
-                
-                {/* Radar Beacons */}
-                <div className="absolute top-1/3 left-1/3 flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-rose-500/20 border-2 border-rose-500 animate-pulse flex items-center justify-center">
-                    <div className="w-3 h-3 rounded-full bg-rose-600"></div>
-                  </div>
-                  <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-rose-300 bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
-                    Thane / Kalyan: Monsoon Fever
-                  </span>
-                </div>
-
-                <div className="absolute bottom-1/4 right-1/3 flex flex-col items-center">
-                  <div className="w-10 h-10 rounded-full bg-blue-500/20 border-2 border-blue-500 flex items-center justify-center">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-600"></div>
-                  </div>
-                  <span className="mt-1 text-[9px] font-black uppercase tracking-wider text-blue-300 bg-slate-900/80 px-2 py-0.5 rounded backdrop-blur-xs">
-                    Pune: Normal Baseline
-                  </span>
-                </div>
-              </div>
-
-              {/* District Metrics Grid */}
-              <div className="grid grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Total Facilities</span>
-                  <p className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">30,273</p>
-                  <p className="text-[11px] font-bold text-emerald-600 mt-0.5">National Hospital DB</p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Query Latency</span>
-                  <p className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">&lt; 50 ms</p>
-                  <p className="text-[11px] font-bold text-blue-600 mt-0.5">Qdrant Vector Hybrid</p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] font-black uppercase text-slate-400">Panchayats Monitored</span>
-                  <p className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">1,240+</p>
-                  <p className="text-[11px] font-bold text-purple-600 mt-0.5">Active Surveillance</p>
+              {/* Right Column — Guardrail Card */}
+              <div className="lg:col-span-7">
+                <div className="bg-white rounded-2xl border border-[#E4ECE9] divide-y divide-[#F0F5F3] shadow-[0_8px_28px_-12px_rgba(15,23,42,0.05)]">
+                  {SAFETY_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div key={item.text} className="px-5 py-4 flex items-center gap-3.5">
+                        <div className="w-8 h-8 rounded-lg bg-[#EBF7F5] text-[#146C63] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <p className="text-xs sm:text-[13px] font-medium text-[#1E293B]">{item.text}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ========================================================= */}
-      {/* 5. VOICES OF BHARAT (PATIENT & WORKER TESTIMONIALS)        */}
-      {/* ========================================================= */}
-      <section id="testimonials" className="py-24 px-4 md:px-6 bg-white border-y border-slate-200/80">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider">
-              <Users className="w-3.5 h-3.5 text-blue-600" />
-              Verified Clinical Impact
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
-              Voices of Bharat
+        {/* ========================================================= */}
+        {/* 7. CLOSING CALL TO ACTION                                 */}
+        {/* ========================================================= */}
+        <section className="bg-[#EBF7F5] border-t border-[#DCECE8] py-20 lg:py-24 px-4 sm:px-6 text-center">
+          <div className="max-w-xl mx-auto space-y-5">
+            <h2 className="font-headline text-3xl sm:text-[38px] font-bold tracking-tight text-[#0F172A] leading-[1.15]">
+              Healthcare access begins with being heard.
             </h2>
-            <p className="text-slate-500 font-semibold text-sm sm:text-base">
-              Real accounts from rural families, community ASHA workers, and public hospital physicians.
+            <p className="text-sm sm:text-[15px] text-[#4A5D5A] max-w-md mx-auto leading-relaxed">
+              Speak in the language you are comfortable with. Take the next step at your own pace.
             </p>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { 
-                name: "Suresh Patil", 
-                role: "Farmer, Badlapur, Maharashtra", 
-                tag: "Saved ₹1,20,000 on Surgery",
-                text: "I was told my cardiac stenting would cost my entire annual crop savings. Seva AI checked my ration card and matched me to Ayushman Bharat PM-JAY. The entire surgery was performed 100% cashless at an empanelled trust hospital.", 
-                avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80"
-              },
-              { 
-                name: "Anita Deshmukh", 
-                role: "ASHA Community Worker, Pune Rural", 
-                tag: "Assisted 240+ Villagers",
-                text: "Explaining complex blood panels to elderly villagers was difficult. Now I snap a photo using SevaSetu, and it gives me immediate Marathi voice summaries that villagers understand and follow without fear.", 
-                avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80"
-              },
-              { 
-                name: "Dr. Vinay Kulkarni", 
-                role: "PHC Medical Officer, Thane District", 
-                tag: "Early Dengue Interception",
-                text: "The localized surveillance telemetry alerted us to a cluster of thrombocytopenia queries 10 days before standard laboratory registers caught it. We mobilized fogging and hydration drives before it became an epidemic.", 
-                avatar: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=200&q=80"
-              }
-            ].map((t, i) => (
-              <div 
-                key={i} 
-                className="p-7 sm:p-8 rounded-[32px] bg-slate-50 border border-slate-200/90 shadow-2xs hover:bg-white hover:shadow-lg hover:border-blue-200 transition-all flex flex-col justify-between space-y-6 group"
-              >
-                <div className="space-y-4">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white border border-slate-200 text-slate-700 shadow-2xs">
-                    {t.tag}
-                  </span>
-                  
-                  <p className="text-sm text-slate-700 font-medium leading-relaxed italic">
-                    "{t.text}"
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3.5 pt-4 border-t border-slate-200/70">
-                  <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-200 border border-white shadow-sm shrink-0">
-                    <img src={t.avatar} alt={t.name} className="w-full h-full object-cover" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black text-slate-900">{t.name}</h4>
-                    <p className="text-xs font-semibold text-slate-500">{t.role}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================= */}
-      {/* 6. FREQUENTLY ASKED QUESTIONS (INTERACTIVE ACCORDION)     */}
-      {/* ========================================================= */}
-      <section id="faq" className="py-24 px-4 md:px-6 bg-[#F8FAFC]">
-        <div className="max-w-4xl mx-auto space-y-12">
-          
-          <div className="text-center space-y-3">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider">
-              Help Center & Common Queries
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-slate-500 font-semibold text-sm">
-              Clear, transparent answers regarding privacy, data ownership, scheme eligibility, and clinical accuracy.
-            </p>
-          </div>
-
-          {/* Category Filter Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {[
-              { id: "all", label: "All Questions" },
-              { id: "privacy", label: "Data & Privacy" },
-              { id: "schemes", label: "Government Schemes" },
-              { id: "accuracy", label: "AI & Clinical Scope" },
-              { id: "offline", label: "Offline Mode" },
-              { id: "generics", label: "Jan Aushadhi" },
-            ].map((cat) => (
+            <div className="pt-1">
               <button
-                key={cat.id}
-                onClick={() => setActiveFaqCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-                  activeFaqCategory === cat.id
-                    ? "bg-white text-blue-600 shadow-sm border border-slate-200"
-                    : "text-slate-500 hover:text-slate-800 bg-slate-100/60"
-                }`}
+                type="button"
+                onClick={handleStartVoiceAI}
+                className="inline-flex items-center gap-2 bg-[#146C63] hover:bg-[#0F5951] text-white px-6 py-3 rounded-[11px] text-sm font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer"
               >
-                {cat.label}
+                <Mic className="w-4 h-4" />
+                <span>Start Talking</span>
               </button>
-            ))}
-          </div>
+            </div>
 
-          {/* Accordion List */}
-          <div className="space-y-3">
-            {filteredFaqs.map((item, i) => (
-              <div 
-                key={i} 
-                className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition-all hover:border-slate-300"
-              >
+            <p className="text-xs text-[#52606D]">मराठी · हिन्दी · English</p>
+          </div>
+        </section>
+      </main>
+
+      {/* ========================================================= */}
+      {/* 8. FOOTER                                                 */}
+      {/* ========================================================= */}
+      <footer className="bg-[#0F172A] text-slate-300">
+        <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+            {/* Brand Column */}
+            <div className="md:col-span-5 space-y-3.5">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/app-icon.png"
+                  alt="Arogya Setu"
+                  className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shrink-0"
+                />
+                <span className="font-headline text-base font-bold text-white tracking-tight">Arogya Setu</span>
+              </div>
+
+              <p className="text-xs text-slate-400 leading-relaxed max-w-xs">
+                Voice-first healthcare access in Marathi, Hindi and English. Share your concerns, review your summary,
+                and access care.
+              </p>
+
+              <p className="text-[11px] text-slate-500 pt-0.5">मराठी · हिन्दी · English</p>
+            </div>
+
+            {/* Navigation Column */}
+            <div className="md:col-span-3 space-y-3">
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Navigation</h4>
+              <ul className="space-y-2 text-xs text-slate-300">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
+                    <a href={item.href} className="hover:text-white transition-colors">
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Get Started Column */}
+            <div className="md:col-span-4 space-y-3.5">
+              <h4 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Get Started</h4>
+              <div>
                 <button
                   type="button"
-                  onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-900"
+                  onClick={handleStartVoiceAI}
+                  className="inline-flex items-center gap-2 bg-[#146C63] hover:bg-[#198278] text-white px-4 py-2.5 rounded-[10px] text-xs font-semibold shadow-sm active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  <span>{item.q}</span>
-                  <div className={`w-8 h-8 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 transition-transform shrink-0 ${
-                    openFaq === i ? "rotate-180 text-blue-600 bg-blue-50" : ""
-                  }`}>
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Start Talking</span>
                 </button>
-
-                {openFaq === i && (
-                  <div className="px-5 sm:px-6 pb-6 pt-0 text-xs sm:text-sm text-slate-600 font-medium leading-relaxed border-t border-slate-100 mt-1">
-                    <p className="pt-3">{item.a}</p>
-                  </div>
-                )}
               </div>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      {/* ========================================================= */}
-      {/* 7. SOVEREIGN CROWN CALL TO ACTION                         */}
-      {/* ========================================================= */}
-      <section className="py-20 px-4 md:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="relative overflow-hidden rounded-[36px] bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 p-8 sm:p-12 lg:p-16 text-center text-white shadow-2xl space-y-8">
-            <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <div className="relative z-10 space-y-4 max-w-3xl mx-auto">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 text-blue-300 border border-white/20 text-xs font-bold uppercase tracking-wider">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                Zero Cost • 100% Sovereign Impact
-              </span>
-              
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-                Health Sovereignty for Every <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-cyan-300">Indian Citizen</span>
-              </h2>
-
-              <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed max-w-2xl mx-auto">
-                No paywalls, no predatory advertising, and no data harvesting. Experience personalized clinical guidance in your native tongue today.
-              </p>
-            </div>
-
-            <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link 
-                to="/chat" 
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-2xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-500/20 active:scale-95 transition-all flex items-center gap-2"
-              >
-                <MessageSquare className="w-4 h-4" />
-                Start Free Consultation
-              </Link>
-
-              <Link 
-                to="/schemes" 
-                className="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-8 py-4 rounded-2xl font-bold text-xs uppercase tracking-wider active:scale-95 transition-all flex items-center gap-2"
-              >
-                <HelpingHand className="w-4 h-4" />
-                Check Govt Schemes
-              </Link>
-            </div>
-
-            {/* Emergency Hotline Banner */}
-            <div className="relative z-10 pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-6 text-xs text-slate-400 font-semibold">
-              <span className="flex items-center gap-1.5">
-                <PhoneCall className="w-3.5 h-3.5 text-rose-400" />
-                National Ambulance: <a href="tel:108" className="text-white hover:underline font-bold">108</a> (Toll-Free 24/7)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Heart className="w-3.5 h-3.5 text-rose-400" />
-                National Health Helpline: <a href="tel:1075" className="text-white hover:underline font-bold">1075</a>
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================= */}
-      {/* 8. MASTERWORK CLINICAL FOOTER                             */}
-      {/* ========================================================= */}
-      <footer className="py-16 px-4 sm:px-6 lg:px-8 border-t border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto space-y-12">
-          
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-10">
-            {/* Brand Column */}
-            <div className="md:col-span-2 space-y-4">
-              <div className="flex items-center gap-3">
-                <img 
-                  src="/app-icon.png" 
-                  alt="SevaSetu AI" 
-                  className="w-10 h-10 rounded-2xl object-contain shadow-sm" 
-                />
-                <span className="text-2xl font-black tracking-tight text-slate-900">
-                  SevaSetu<span className="text-blue-600">AI</span>
-                </span>
-              </div>
-              <p className="max-w-md text-xs sm:text-sm font-medium text-slate-500 leading-relaxed">
-                Democratizing high-tier clinical intelligence and welfare access across rural Bharat. Multilingual voice triage, offline emergency guides, and Ayushman Bharat synchronization.
-              </p>
-              <div className="flex items-center gap-2 pt-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  ABDM Gateway v2.0
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
-                  <Lock className="w-3.5 h-3.5 text-blue-600" />
-                  256-Bit Encrypted
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Links Column */}
-            <div className="space-y-3">
-              <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Clinical Platform</h4>
-              <ul className="space-y-2 text-xs font-semibold text-slate-600">
-                <li><Link to="/chat" className="hover:text-blue-600 transition-colors">AI Health Consultation</Link></li>
-                <li><Link to="/vitals" className="hover:text-blue-600 transition-colors">Vitals & Biometrics Studio</Link></li>
-                <li><Link to="/vault" className="hover:text-blue-600 transition-colors">Personal Health Vault</Link></li>
-                <li><Link to="/analysis" className="hover:text-blue-600 transition-colors">Diagnostic Vision Scanner</Link></li>
-                <li><Link to="/offline-first-aid" className="hover:text-blue-600 transition-colors">Offline Pocketbook</Link></li>
-              </ul>
-            </div>
-
-            {/* Welfare & Directory Column */}
-            <div className="space-y-3">
-              <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Bharat Welfare</h4>
-              <ul className="space-y-2 text-xs font-semibold text-slate-600">
-                <li><Link to="/schemes" className="hover:text-blue-600 transition-colors">Govt Scheme Wizard</Link></li>
-                <li><Link to="/health-directory" className="hover:text-blue-600 transition-colors">Jan Aushadhi Kendras</Link></li>
-                <li><Link to="/health-directory" className="hover:text-blue-600 transition-colors">National Hospital Directory</Link></li>
-                <li><Link to="/health-calendar" className="hover:text-blue-600 transition-colors">Public Health Calendar</Link></li>
-                <li><Link to="/helplines" className="hover:text-blue-600 transition-colors">Emergency Helplines</Link></li>
-              </ul>
-            </div>
-
-            {/* Legal & Emergency Disclosures */}
-            <div className="space-y-3">
-              <h4 className="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Emergency & Safety</h4>
-              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-100 text-xs space-y-1">
-                <p className="font-extrabold text-rose-900">National Emergency Dispatch</p>
-                <p className="text-rose-700 font-medium">Dial 108 for immediate ambulance dispatch anywhere in India.</p>
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium leading-relaxed pt-1">
-                Educational clinical AI triage aid. Does not substitute for emergency medical diagnosis by licensed physicians.
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Arogya Setu supports patient intake and healthcare appointment access. It does not provide medical
+                diagnosis or prescriptions.
               </p>
             </div>
           </div>
 
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold text-slate-400">
-            <p>© 2026 SevaSetu Health Systems. Social impact initiative for Bharat.</p>
-            <div className="flex items-center gap-6">
-              <Link to="/profile" className="hover:text-slate-600 transition-colors">Personal Settings</Link>
-              <Link to="/helplines" className="hover:text-slate-600 transition-colors">Support & Helplines</Link>
-              <span className="text-slate-300">|</span>
-              <span className="text-emerald-600 font-bold">All Systems Operational</span>
-            </div>
+          <div className="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
+            <p>© 2026 Arogya Setu</p>
+            <p>मराठी · हिन्दी · English</p>
           </div>
-
         </div>
       </footer>
 

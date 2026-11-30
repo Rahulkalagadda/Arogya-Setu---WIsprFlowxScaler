@@ -209,12 +209,15 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
     eff_lang_name = "Hinglish" if style_hint in ("hinglish", "marathish") else _code_to_lang_name(eff_lang_code)
 
     # 2. Tier-0 Medical Intent Firewall check (<15ms, 0 tokens)
-    intent_result = GuardrailService.check_intent(cleaned_message)
+    intent_result = GuardrailService.check_intent(
+        cleaned_message,
+        lang_code=eff_lang_code,
+        is_voice_mode=is_voice,
+        style_hint=style_hint,
+    )
     if not intent_result.get("is_health", True):
         active_ep_id, active_ep_title = get_or_create_episode(requested_ep, cleaned_message)
         rej = intent_result["rejection_message"]
-        if is_voice:
-            rej = "SevaSetu AI only helps with health symptoms, clinic summaries, and government health schemes. How can I help with your health today?"
         chat_log = ChatHistory(
             user_id=user.id,
             episode_id=active_ep_id,
@@ -224,6 +227,11 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
         )
         db.add(chat_log)
         db.commit()
+        inline_tts = (
+            await _synthesize_inline_tts(rej, eff_lang_code, request.voice_preference or "auto")
+            if is_voice
+            else {}
+        )
         return ChatResponse(
             response=rej,
             cleaned_message=cleaned_message,
@@ -232,6 +240,7 @@ async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
             category="OUT_OF_DOMAIN",
             episode_id=active_ep_id,
             episode_title=active_ep_title,
+            **inline_tts,
         )
 
     # 3. Multilingual Emergency Guardrail Check (runs BEFORE short-word clarification so single-word emergencies trigger 108!)

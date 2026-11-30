@@ -5,6 +5,7 @@ from ..config.db import get_db
 from ..services.storage_service import StorageService
 from ..services.ocr_service import OCRService
 from ..services.ai_service import AIService
+from ..services.guardrail_service import GuardrailService
 from ..services.image_quality_service import ImageQualityService
 from pydantic import BaseModel
 import json
@@ -460,6 +461,9 @@ class AnalysisChatRequest(BaseModel):
 
 @router.post("/analysis/chat")
 async def report_chat_endpoint(request: AnalysisChatRequest):
+    intent_result = GuardrailService.check_intent(request.question)
+    if not intent_result.get("is_health", True):
+        return {"response": intent_result["rejection_message"]}
     response = await AIService.chat_about_medical_report(
         request.question, 
         request.reportContext or "No previous report text uploaded."

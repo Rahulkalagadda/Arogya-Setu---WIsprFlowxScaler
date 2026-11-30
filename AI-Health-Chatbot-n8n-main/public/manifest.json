@@ -1,11 +1,11 @@
 {
-  "name": "SevaSetu AI Health Portal",
-  "short_name": "SevaSetu",
+  "name": "Arogya Setu Health Portal",
+  "short_name": "Arogya Setu",
   "description": "Intelligent Health Assistance for Rural India. Access AI consultation, medical analysis, and government schemes.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "theme_color": "#146C63",
   "icons": [
     {
       "src": "/logo-192.png",
