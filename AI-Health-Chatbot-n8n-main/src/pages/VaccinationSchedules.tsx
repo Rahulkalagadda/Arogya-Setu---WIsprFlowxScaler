@@ -399,7 +399,7 @@ export const VaccinationSchedules: React.FC = () => {
         <div className="space-y-2 text-center md:text-left">
           <h3 className="text-xl sm:text-2xl font-black tracking-tight">Need Help With Your Child's Next Vaccine?</h3>
           <p className="text-xs sm:text-sm text-blue-100 leading-relaxed font-medium max-w-xl">
-            Ask SevaSetu AI when your baby is due for their next dose or ask about managing mild post-vaccine fever.
+            Ask Arogya Setu when your baby is due for their next dose or ask about managing mild post-vaccine fever.
           </p>
         </div>
 

@@ -290,7 +290,7 @@ export const BloodBankFinder: React.FC = () => {
   };
 
   const copySosBroadcast = (sos: BloodSOSRequest) => {
-    const text = `🚨 CRITICAL BLOOD REQ (SevaSetu AI Emergency)\nBlood Group: ${sos.blood_group} (${sos.component_type})\nUnits: ${sos.units_needed}\nHospital: ${sos.hospital_name}, ${sos.hospital_district}\nUrgency: ${sos.urgency_level}\nContact: ${sos.attendant_phone} (${sos.attendant_name})`;
+    const text = `🚨 CRITICAL BLOOD REQ (Arogya Setu Emergency)\nBlood Group: ${sos.blood_group} (${sos.component_type})\nUnits: ${sos.units_needed}\nHospital: ${sos.hospital_name}, ${sos.hospital_district}\nUrgency: ${sos.urgency_level}\nContact: ${sos.attendant_phone} (${sos.attendant_name})`;
     navigator.clipboard.writeText(text);
     setCopiedSosId(sos.id);
     toast.success("Emergency SOS text copied to clipboard");
@@ -926,7 +926,7 @@ export const BloodBankFinder: React.FC = () => {
                     <div className="grid grid-cols-3 gap-2">
                       <a
                         href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                          `🚨 *CRITICAL BLOOD REQUIREMENT (SevaSetu AI Emergency)*\n\n🩸 *Blood Group:* ${sos.blood_group} (${sos.component_type})\n📦 *Units Needed:* ${sos.units_needed}\n🏥 *Hospital:* ${sos.hospital_name}, ${sos.hospital_district}\n⚡ *Urgency:* ${sos.urgency_level}\n📞 *Contact:* ${sos.attendant_phone} (${sos.attendant_name})`
+                          `🚨 *CRITICAL BLOOD REQUIREMENT (Arogya Setu Emergency)*\n\n🩸 *Blood Group:* ${sos.blood_group} (${sos.component_type})\n📦 *Units Needed:* ${sos.units_needed}\n🏥 *Hospital:* ${sos.hospital_name}, ${sos.hospital_district}\n⚡ *Urgency:* ${sos.urgency_level}\n📞 *Contact:* ${sos.attendant_phone} (${sos.attendant_name})`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -1259,10 +1259,10 @@ export const BloodBankFinder: React.FC = () => {
             </div>
 
             <div className="space-y-5 text-xs text-slate-700 dark:text-slate-300">
-              {/* Endpoint 1: Internal SevaSetu API */}
+              {/* Endpoint 1: Internal Arogya Setu API */}
               <div className="space-y-2">
                 <span className="text-xs font-black uppercase text-red-600 tracking-wider">
-                  1. SevaSetu Live API (Local / Railway)
+                  1. Arogya Setu Live API (Local / Railway)
                 </span>
                 <div className="bg-slate-900 text-slate-100 p-3.5 rounded-xl font-mono text-[11px] flex items-center justify-between gap-2 overflow-x-auto">
                   <span>GET /api/blood/banks?district=Mumbai&blood_group=B+&component=PRBC&lat=18.99&lon=72.84&radius_km=25</span>

@@ -398,7 +398,7 @@ export const AbhaGatewayModal: React.FC<AbhaGatewayModalProps> = ({
                         ABHA Sovereign ID Generated!
                       </p>
                       <p className="text-xs text-emerald-800">
-                        Linked with SevaSetu Personal Health Locker.
+                        Linked with Arogya Setu Personal Health Locker.
                       </p>
                     </div>
                   </div>

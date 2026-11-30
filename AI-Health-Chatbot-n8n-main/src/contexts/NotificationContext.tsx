@@ -89,7 +89,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       {
         id: 101,
         title: "Clinical Profile & Vault Ready",
-        message: `Welcome to SevaSetu Health, ${user?.name || "Patient Citizen"}! Your private health records vault and AI consultations are active.`,
+        message: `Welcome to Arogya Setu Health, ${user?.name || "Patient Citizen"}! Your private health records vault and AI consultations are active.`,
         type: "success",
         time: "Just now",
         icon: "verified_user",
@@ -117,7 +117,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       {
         id: 101,
         title: "Clinical Profile & Vault Ready",
-        message: "Welcome to SevaSetu Health! Your private health records vault and AI consultations are active.",
+        message: "Welcome to Arogya Setu Health! Your private health records vault and AI consultations are active.",
         type: "success",
         time: "Just now",
         icon: "verified_user",

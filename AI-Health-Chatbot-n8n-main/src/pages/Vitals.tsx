@@ -160,7 +160,7 @@ export const Vitals: React.FC = () => {
   }, [user?.id]);
 
   useEffect(() => {
-    document.title = "Vitals & Longitudinal Biomarkers | SevaSetu AI";
+    document.title = "Vitals & Longitudinal Biomarkers | Arogya Setu";
   }, []);
 
   const handleUploadClick = () => {
@@ -172,7 +172,7 @@ export const Vitals: React.FC = () => {
     if (!file) return;
 
     setIsUploading(true);
-    toast.info("Analyzing medical document with Seva AI...");
+    toast.info("Analyzing medical document with Arogya Setu...");
 
     try {
       const processedFile = await compressImage(file);
@@ -951,7 +951,7 @@ export const Vitals: React.FC = () => {
                 <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    Verified by Seva AI Vision
+                    Verified by Arogya Setu Vision
                   </span>
                   <Link
                     to="/vault"
@@ -968,7 +968,7 @@ export const Vitals: React.FC = () => {
                 <ScanLine className="w-10 h-10 text-slate-300 mb-2" />
                 <p className="font-bold text-slate-700 text-sm">No Medical Imaging Scans Yet</p>
                 <p className="text-xs text-slate-400 max-w-sm mt-1">
-                  Upload a chest X-Ray, radiograph, MRI, or CT scan to have Seva AI Vision analyze and record findings here.
+                  Upload a chest X-Ray, radiograph, MRI, or CT scan to have Arogya Setu Vision analyze and record findings here.
                 </p>
                 <button
                   onClick={handleUploadClick}

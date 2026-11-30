@@ -177,7 +177,7 @@ export const Dashboard: React.FC = () => {
   const [submittingLog, setSubmittingLog] = useState(false);
 
   useEffect(() => {
-    document.title = "Personal Health Dashboard | SevaSetu AI";
+    document.title = "Personal Health Dashboard | Arogya Setu";
     const fetchDashboardData = async () => {
       if (!user?.id) {
         setLoading(false);
@@ -396,7 +396,7 @@ export const Dashboard: React.FC = () => {
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
             </span>
             <span className="font-extrabold text-slate-800 uppercase tracking-widest text-[10px]">
-              SevaSetu Health Operating System
+              Arogya Setu Health Operating System
             </span>
             <span className="text-slate-300">•</span>
             <span className="text-slate-500 hidden sm:inline font-semibold">National ABDM Health Locker Connected</span>
@@ -750,7 +750,7 @@ export const Dashboard: React.FC = () => {
               <Activity className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-black truncate">Consult Seva AI</p>
+              <p className="text-xs font-black truncate">Consult Arogya Setu</p>
               <p className="text-[10px] text-blue-100 truncate">Instant triage chat</p>
             </div>
           </Link>
@@ -1318,7 +1318,7 @@ export const Dashboard: React.FC = () => {
             <div>
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">Conversational Clinical Intelligence</span>
               <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                Ask Seva AI Anything About Your Health
+                Ask Arogya Setu Anything About Your Health
               </h3>
             </div>
             <Link to="/chat" className="text-xs font-black uppercase tracking-wider text-blue-600 hover:underline flex items-center gap-1">

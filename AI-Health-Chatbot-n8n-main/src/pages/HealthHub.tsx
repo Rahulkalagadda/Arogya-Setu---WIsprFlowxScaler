@@ -441,7 +441,7 @@ export const HealthHub: React.FC = () => {
   const articlesPerPage = 4;
 
   useEffect(() => {
-    document.title = "Health Knowledge Hub | SevaSetu AI";
+    document.title = "Health Knowledge Hub | Arogya Setu";
   }, []);
 
   useEffect(() => {
@@ -517,7 +517,7 @@ export const HealthHub: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-900/60 rounded-full border border-blue-400/30 text-xs font-bold text-blue-200">
               <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-              <span>SevaSetu Medical Library</span>
+              <span>Arogya Setu Medical Library</span>
             </div>
             <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-900/60 rounded-full border border-emerald-400/30 text-xs font-semibold text-emerald-300">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -1077,7 +1077,7 @@ export const HealthHub: React.FC = () => {
             className="w-full sm:w-auto px-6 py-3.5 bg-white text-blue-800 hover:bg-blue-50 font-black text-xs uppercase tracking-wider rounded-2xl transition-colors shadow-lg active:scale-98 flex items-center justify-center gap-2"
           >
             <MessageSquareText className="w-4 h-4 text-blue-700" />
-            <span>Consult SevaSetu AI</span>
+            <span>Consult Arogya Setu</span>
           </Link>
         </div>
       </section>
@@ -1205,7 +1205,7 @@ export const HealthHub: React.FC = () => {
                   className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1.5 w-full sm:w-auto"
                 >
                   <MessageSquareText className="w-3.5 h-3.5" />
-                  <span>Ask Seva AI About This</span>
+                  <span>Ask Arogya Setu About This</span>
                 </button>
               </div>
             </div>

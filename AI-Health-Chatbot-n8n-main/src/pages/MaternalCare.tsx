@@ -268,7 +268,7 @@ export const MaternalCare: React.FC = () => {
         <div className="space-y-2 text-center md:text-left">
           <h3 className="text-xl sm:text-2xl font-black tracking-tight">Need Maternal Guidance or Scheme Clarification?</h3>
           <p className="text-xs sm:text-sm text-rose-100 leading-relaxed font-medium max-w-xl">
-            Ask SevaSetu AI about Janani Suraksha Yojana cash vouchers, ultrasound dates, or proper Kangaroo Mother Care techniques.
+            Ask Arogya Setu about Janani Suraksha Yojana cash vouchers, ultrasound dates, or proper Kangaroo Mother Care techniques.
           </p>
         </div>
 

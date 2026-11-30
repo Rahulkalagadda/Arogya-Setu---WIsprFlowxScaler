@@ -149,12 +149,13 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           <Link to="/" className="flex items-center gap-3 group shrink-0">
             <img 
               src="/app-icon.png" 
-              alt="SevaSetu AI" 
+              alt="Arogya Setu" 
               className="w-10 h-10 md:w-11 md:h-11 rounded-xl object-contain shadow-sm group-hover:scale-105 transition-transform" 
             />
             <div className="flex flex-col">
               <span className="text-lg md:text-2xl font-black tracking-tight text-slate-900 leading-none">
-                {t("app.name").split(" ")[0]}<span className="text-blue-600 italic">{t("app.name").split(" ")[1]}</span>
+                {t("app.name").split(" ")[0]}{" "}
+                <span className="text-blue-600 italic">{t("app.name").split(" ").slice(1).join(" ")}</span>
               </span>
               <span className="text-[9px] md:text-[10px] font-semibold text-slate-400 tracking-wider mt-0.5">{t("app.tagline")}</span>
             </div>
@@ -266,7 +267,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             <Link
               to="/voice"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-500/20 active:scale-95 ring-2 ring-emerald-400/20"
-              title="Start Voice AI (SevaSetu Awaaz)"
+              title="Start Voice AI (Arogya Setu)"
             >
               <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
               <span className="hidden sm:inline">Start Voice AI</span>
@@ -317,7 +318,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3">
               <img 
                 src="/app-icon.png" 
-                alt="SevaSetu AI" 
+                alt="Arogya Setu" 
                 className="w-10 h-10 rounded-xl object-contain shadow-sm" 
               />
               <div className="flex flex-col">

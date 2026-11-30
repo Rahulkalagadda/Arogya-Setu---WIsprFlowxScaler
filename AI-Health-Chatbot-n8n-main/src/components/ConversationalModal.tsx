@@ -374,7 +374,7 @@ export const ConversationalModal: React.FC<ConversationalModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="SevaSetu Awaaz Voice AI"
+      aria-label="Arogya Setu Voice AI"
       className="fixed inset-0 z-[500] flex items-center justify-center md:p-4 lg:p-6 bg-slate-900/55 backdrop-blur-sm animate-in fade-in duration-150"
     >
       <div className="relative w-full h-[100dvh] md:h-[88vh] md:max-h-[780px] max-w-5xl bg-slate-50 md:rounded-2xl md:border md:border-slate-200 shadow-2xl flex flex-col overflow-hidden">
@@ -391,7 +391,7 @@ export const ConversationalModal: React.FC<ConversationalModalProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
-                  SevaSetu Awaaz
+                  Arogya Setu
                 </h2>
                 <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${style.pillClass}`}>
                   {status === 'connecting' ? 'Connecting' : style.label}
@@ -740,7 +740,7 @@ export const ConversationalModal: React.FC<ConversationalModalProps> = ({
                               : 'text-slate-600'
                         }`}
                       >
-                        {isUser ? 'You' : 'SevaSetu AI'}
+                        {isUser ? 'You' : 'Arogya Setu'}
                       </span>
                       {turn.language && (
                         <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">

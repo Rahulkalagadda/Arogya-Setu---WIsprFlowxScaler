@@ -32,7 +32,7 @@ const OfflineFirstAid: React.FC = () => {
   const [selectedProtocol, setSelectedProtocol] = useState<FirstAidProtocol>(FIRST_AID_PROTOCOLS[0]);
 
   useEffect(() => {
-    document.title = "Offline Emergency First-Aid Pocketbook | SevaSetu AI";
+    document.title = "Offline Emergency First-Aid Pocketbook | Arogya Setu";
   }, []);
 
   const langKey = ["en", "hi", "te", "or"].includes(language) ? language : "en";

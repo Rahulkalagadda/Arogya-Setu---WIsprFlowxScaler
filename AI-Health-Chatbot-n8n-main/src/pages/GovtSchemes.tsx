@@ -64,7 +64,7 @@ const GovtSchemes: React.FC = () => {
   };
 
   useEffect(() => {
-    document.title = "Government Health Schemes | SevaSetu";
+    document.title = "Government Health Schemes | Arogya Setu";
     const initialFetch = async () => {
       await fetchSchemesData("", selectedState);
       try {
@@ -379,7 +379,7 @@ const GovtSchemes: React.FC = () => {
               <h4 className="font-bold text-slate-900 text-sm">Need Help Choosing?</h4>
               <p className="text-xs text-slate-600 leading-relaxed">Our AI assistant can explain eligibility criteria and required documents in English, Hindi, Telugu, or Odia.</p>
               <Link to="/chat" className="inline-flex items-center gap-1.5 text-blue-600 font-bold text-xs hover:underline pt-1">
-                 Ask Seva Assistant <ChevronRight className="w-3.5 h-3.5" />
+                 Ask Arogya Setu <ChevronRight className="w-3.5 h-3.5" />
               </Link>
            </div>
         </div>

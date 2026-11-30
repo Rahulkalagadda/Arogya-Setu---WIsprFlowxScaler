@@ -62,7 +62,7 @@ export const HealthVault: React.FC = () => {
   const [copiedAbha, setCopiedAbha] = useState(false);
 
   useEffect(() => {
-    document.title = "Personal Health Records Vault | SevaSetu AI";
+    document.title = "Personal Health Records Vault | Arogya Setu";
   }, []);
 
   useEffect(() => {
@@ -80,7 +80,7 @@ export const HealthVault: React.FC = () => {
 
   const handleExportVaultIndex = () => {
     const exportData = {
-      vault_title: "SevaSetu Personal Health Records Vault",
+      vault_title: "Arogya Setu Personal Health Records Vault",
       abha_id: userAbha,
       user_id: user?.id || "guest_patient",
       exported_at: new Date().toISOString(),
@@ -102,7 +102,7 @@ export const HealthVault: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `sevasetu_vault_index_${new Date().toISOString().split("T")[0]}.json`;
+    link.download = `arogya_setu_vault_index_${new Date().toISOString().split("T")[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Health Vault index downloaded successfully!");
@@ -135,7 +135,7 @@ export const HealthVault: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `sevasetu_abdm_fhir_r4_${new Date().toISOString().split("T")[0]}.json`;
+      link.download = `arogya_setu_abdm_fhir_r4_${new Date().toISOString().split("T")[0]}.json`;
       link.click();
       URL.revokeObjectURL(url);
       toast.success("HL7/FHIR R4 Diagnostic Bundle exported successfully!");

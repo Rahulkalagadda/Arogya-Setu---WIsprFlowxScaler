@@ -16,7 +16,7 @@ const VoiceAwaaz: React.FC = () => {
   });
 
   useEffect(() => {
-    document.title = 'SevaSetu Awaaz — Voice AI';
+    document.title = 'Arogya Setu — Voice AI';
     voice.startConversation('auto', true);
     return () => {
       voice.stopConversation();

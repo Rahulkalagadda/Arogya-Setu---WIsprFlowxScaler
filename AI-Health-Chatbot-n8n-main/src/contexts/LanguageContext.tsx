@@ -11,7 +11,7 @@ interface LanguageContextType {
 const translations = {
   en: {
     // Brand
-    "app.name": "SevaSetu AI",
+    "app.name": "Arogya Setu",
     "app.tagline": "AI Health Assistant",
 
     // Navigation
@@ -34,7 +34,7 @@ const translations = {
     "ui.gold.member": "Gold Member",
     "ui.main.menu": "Main Menu",
     "ui.support.care": "Support & Care",
-    "ui.thinking": "Seva AI is thinking...",
+    "ui.thinking": "Arogya Setu is thinking...",
     "ui.type.question": "Type your health question here...",
     "ui.listen": "Listen",
     "ui.listening": "Listening...",
@@ -76,7 +76,7 @@ const translations = {
     "technical.support": "For technical support: health.support@odisha.gov.in | Emergency: 108",
     
     // Suggestions
-    "chat.welcome": "Namaste! I am Seva Assistant. How are you feeling today?",
+    "chat.welcome": "Namaste! I am Arogya Setu Assistant. How are you feeling today?",
     "chat.suggest.fever": "I have a fever",
     "chat.suggest.schemes": "Verify schemes",
     "chat.suggest.doctor": "Book doctor"
@@ -84,7 +84,7 @@ const translations = {
   
   hi: {
     // Brand
-    "app.name": "सेवासेतु AI",
+    "app.name": "आरोग्य सेतु",
     "app.tagline": "AI स्वास्थ्य सहायक",
 
     // Navigation
@@ -107,7 +107,7 @@ const translations = {
     "ui.gold.member": "स्वर्ण सदस्य",
     "ui.main.menu": "मुख्य मेनू",
     "ui.support.care": "सहायता और देखभाल",
-    "ui.thinking": "सेवा AI सोच रहा है...",
+    "ui.thinking": "आरोग्य सेतु सोच रहा है...",
     "ui.type.question": "यहाँ अपना स्वास्थ्य प्रश्न लिखें...",
     "ui.listen": "सुनें",
     "ui.listening": "सुन रहा हूँ...",
@@ -149,7 +149,7 @@ const translations = {
     "technical.support": "तकनीकी सहायता के लिए: health.support@odisha.gov.in | आपातकाल: 108",
     
     // Suggestions
-    "chat.welcome": "नमस्ते! मैं आपका सेवा सहायक हूँ। आज आप कैसा महसूस कर रहे हैं?",
+    "chat.welcome": "नमस्ते! मैं आपका आरोग्य सेतु सहायक हूँ। आज आप कैसा महसूस कर रहे हैं?",
     "chat.suggest.fever": "मुझे बुखार है",
     "chat.suggest.schemes": "योजनाओं की जांच करें",
     "chat.suggest.doctor": "डॉक्टर बुक करें"
@@ -157,7 +157,7 @@ const translations = {
   
   or: {
     // Brand
-    "app.name": "ସେବାସେତୁ AI",
+    "app.name": "ଆରୋଗ୍ୟ ସେତୁ",
     "app.tagline": "AI ସ୍ୱାସ୍ଥ୍ୟ ସହାୟକ",
 
     // Navigation
@@ -180,7 +180,7 @@ const translations = {
     "ui.gold.member": "ଗୋଲ୍ଡ ମେମ୍ବର",
     "ui.main.menu": "ମୁଖ୍ୟ ମେନୁ",
     "ui.support.care": "ସହାୟତା ଓ ଯତ୍ନ",
-    "ui.thinking": "ସେବା AI ଚିନ୍ତା କରୁଛି...",
+    "ui.thinking": "ଆରୋଗ୍ୟ ସେତୁ ଚିନ୍ତା କରୁଛି...",
     "ui.type.question": "ଏଠାରେ ଆପଣଙ୍କର ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ...",
     "ui.listen": "ଶୁଣନ୍ତୁ",
     "ui.listening": "ଶୁଣୁଛି...",
@@ -222,7 +222,7 @@ const translations = {
     "technical.support": "ବୈଷୟିକ ସହାୟତା ପାଇଁ: health.support@odisha.gov.in | ଜରୁରୀକାଳ: 108",
     
     // Suggestions
-    "chat.welcome": "ନମସ୍କାର! ମୁଁ ଆଞ୍ଚଳିକ ସେବା ସହାୟକ। ଆପଣ ଆଜି କିପରି ଅନୁଭବ କରୁଛନ୍ତି?",
+    "chat.welcome": "ନମସ୍କାର! ମୁଁ ଆରୋଗ୍ୟ ସେତୁ ସହାୟକ। ଆପଣ ଆଜି କିପରି ଅନୁଭବ କରୁଛନ୍ତି?",
     "chat.suggest.fever": "ମୋର ଜ୍ୱର ହେଉଛି",
     "chat.suggest.schemes": "ଯୋଜନା ଯାଞ୍ଚ କରନ୍ତୁ",
     "chat.suggest.doctor": "ଡାକ୍ତର ବୁକ୍ କରନ୍ତୁ"
@@ -230,7 +230,7 @@ const translations = {
 
   te: {
     // Brand
-    "app.name": "సేవాసేతు AI",
+    "app.name": "ఆరోగ్య సేతు",
     "app.tagline": "AI ఆరోగ్య సహాయకుడు",
 
     // Navigation
@@ -253,7 +253,7 @@ const translations = {
     "ui.gold.member": "గోల్డ్ మెంబర్",
     "ui.main.menu": "ప్రధాన మెనూ",
     "ui.support.care": "మద్దతు & సంరక్షణ",
-    "ui.thinking": "సేవా AI ఆలోచిస్తోంది...",
+    "ui.thinking": "ఆరోగ్య సేతు ఆలోచిస్తోంది...",
     "ui.type.question": "మీ ఆరోగ్య ప్రశ్నను ఇక్కడ టైప్ చేయండి...",
     "ui.listen": "వినండి",
     "ui.listening": "వింటోంది...",
@@ -292,10 +292,10 @@ const translations = {
     
     // Footer
     "govt.copyright": "© 2025 ఆరోగ్య & కుటుంబ సంక్షేమ విభాగం",
-    "technical.support": "సాంకేతిక సహాయం కోసం: health.support@sevasetu.in | అత్యవసరం: 108",
+    "technical.support": "సాంకేతిక సహాయం కోసం: health.support@arogyasetu.in | అత్యవసరం: 108",
     
     // Suggestions
-    "chat.welcome": "నమస్కారం! నేను సేవా అసిస్టెంట్‌ని. ఈ రోజు మీరు ఎలా భావిస్తున్నారు?",
+    "chat.welcome": "నమస్కారం! నేను ఆరోగ్య సేతు సహాయకుడిని. ఈ రోజు మీరు ఎలా భావిస్తున్నారు?",
     "chat.suggest.fever": "నాకు జ్వరం ఉంది",
     "chat.suggest.schemes": "పథకాలను సరిచూడండి",
     "chat.suggest.doctor": "డాక్టర్‌ని బుక్ చేయండి"

@@ -87,7 +87,7 @@ const Appointment: React.FC = () => {
   const [bookingRef, setBookingRef] = useState("");
 
   React.useEffect(() => {
-    document.title = "Schedule Clinical Visit | SevaSetu Health";
+    document.title = "Schedule Clinical Visit | Arogya Setu";
     if (user) {
       if (user.name) setName(user.name);
       if (user.profile?.phone) setPhone(user.profile.phone);

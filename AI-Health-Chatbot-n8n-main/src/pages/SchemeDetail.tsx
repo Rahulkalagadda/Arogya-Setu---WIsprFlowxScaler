@@ -74,7 +74,7 @@ const SchemeDetail: React.FC = () => {
 
         setScheme(detail);
         if (detail) {
-          document.title = `${detail.title} | SevaSetu Scheme Details`;
+          document.title = `${detail.title} | Arogya Setu Scheme Details`;
         }
       } catch (err) {
         console.error("Fetch scheme detail err", err);
@@ -256,7 +256,7 @@ const SchemeDetail: React.FC = () => {
                  <h4 className="font-black text-slate-800 uppercase tracking-tight">Need a Guide?</h4>
                  <p className="text-xs text-slate-500 font-bold leading-relaxed italic opacity-80">Not sure if you are eligible? Ask our AI assistant about your specific case.</p>
                  <Link to="/chat" className="flex items-center gap-3 text-blue-600 font-black text-[10px] uppercase tracking-[0.2em] hover:underline">
-                    Ask Seva Assistant <ArrowRight className="w-4 h-4" />
+                    Ask Arogya Setu <ArrowRight className="w-4 h-4" />
                  </Link>
               </div>
            </div>

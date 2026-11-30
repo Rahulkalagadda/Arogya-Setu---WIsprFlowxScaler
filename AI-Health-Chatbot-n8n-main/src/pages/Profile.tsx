@@ -274,7 +274,7 @@ const Profile: React.FC = () => {
   };
 
   useEffect(() => {
-    document.title = "Personal Settings & Account Control | SevaSetu AI";
+    document.title = "Personal Settings & Account Control | Arogya Setu";
     loadProfileAndHistory();
   }, [user]);
 
@@ -532,7 +532,7 @@ const Profile: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `sevasetu_health_dossier_${formData.name.toLowerCase().replace(/\s+/g, "_")}.json`;
+    link.download = `arogya_setu_health_dossier_${formData.name.toLowerCase().replace(/\s+/g, "_")}.json`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Complete clinical health dossier downloaded in FHIR/JSON standard format!");
@@ -1249,7 +1249,7 @@ const Profile: React.FC = () => {
                     Active Login Sessions
                   </h3>
                   <p className="text-slate-500 text-xs font-semibold mt-0.5">
-                    Devices currently authenticated to your SevaSetu clinical account.
+                    Devices currently authenticated to your Arogya Setu clinical account.
                   </p>
                 </div>
                 <Button 
@@ -1285,7 +1285,7 @@ const Profile: React.FC = () => {
                       <Smartphone className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-slate-900">Samsung Galaxy S24 • SevaSetu Mobile App</p>
+                      <p className="text-sm font-bold text-slate-900">Samsung Galaxy S24 • Arogya Setu Mobile App</p>
                       <p className="text-xs text-slate-500">Pune, Maharashtra • Last sync 3 hours ago</p>
                     </div>
                   </div>
@@ -1463,7 +1463,7 @@ const Profile: React.FC = () => {
                   Clinical Alerts & Telemetry Notifications
                 </h3>
                 <p className="text-slate-500 text-xs font-semibold mt-0.5">
-                  Configure when and how SevaSetu notifies you regarding vital sign fluctuations, medicine refills, and appointments.
+                  Configure when and how Arogya Setu notifies you regarding vital sign fluctuations, medicine refills, and appointments.
                 </p>
               </div>
 
@@ -1613,7 +1613,7 @@ const Profile: React.FC = () => {
             {/* Logout Section */}
             <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 lg:p-10 shadow-sm flex items-center justify-between">
               <div>
-                <h4 className="font-extrabold text-slate-900 text-base">Sign Out of SevaSetu</h4>
+                <h4 className="font-extrabold text-slate-900 text-base">Sign Out of Arogya Setu</h4>
                 <p className="text-xs text-slate-500 font-medium">Safely terminate active authentication session on this device.</p>
               </div>
               <Button 

@@ -394,7 +394,7 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
               : "Recent",
             timestamp: r.created_at ? new Date(r.created_at).getTime() : Date.now(),
             facility: r.facility || "Diagnostic Wing",
-            summary: r.summary || "Medical report processed by Seva AI.",
+            summary: r.summary || "Medical report processed by Arogya Setu.",
             biomarkers: typeof r.biomarkers === "string" ? r.biomarkers : "",
             fileUrl: r.file_url || "#",
             vitals: vitalsObj,
@@ -992,7 +992,7 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const res = await analysisService.createVaultReport(activeUserId, {
         title: record.title,
         category: record.category || "prescription",
-        facility: record.facility || "Consultation via Seva AI",
+        facility: record.facility || "Consultation via Arogya Setu",
         summary: record.summary,
         biomarkers: record.biomarkers || ""
       });
@@ -1007,7 +1007,7 @@ export const HealthDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       id: backendId,
       title: record.title,
       category: record.category || "prescription",
-      facility: record.facility || "Consultation via Seva AI",
+      facility: record.facility || "Consultation via Arogya Setu",
       summary: record.summary,
       biomarkers: record.biomarkers || "Prescription / Clinical Note"
     });

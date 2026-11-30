@@ -232,7 +232,7 @@ export const HygieneTips: React.FC = () => {
         <div className="space-y-2 text-center md:text-left">
           <h3 className="text-xl sm:text-2xl font-black tracking-tight">Have Questions About Safe Food or Water?</h3>
           <p className="text-xs sm:text-sm text-cyan-100 leading-relaxed font-medium max-w-xl">
-            Ask SevaSetu AI about water chlorination tablets, managing child diarrhea, or preventing mosquito breeding around your home.
+            Ask Arogya Setu about water chlorination tablets, managing child diarrhea, or preventing mosquito breeding around your home.
           </p>
         </div>
 

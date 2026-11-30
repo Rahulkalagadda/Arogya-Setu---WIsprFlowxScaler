@@ -181,7 +181,7 @@ const Chat: React.FC = () => {
   }, [stopSpeaking]);
   
   const getWelcomeGreeting = useCallback(() => {
-    const baseWelcome = t("chat.welcome") || "Namaste! I am SevaSetu Health Assistant.";
+    const baseWelcome = t("chat.welcome") || "Namaste! I am Arogya Setu Assistant.";
     if (!user?.name) {
       return `${baseWelcome} How can I assist your health today?`;
     }
@@ -259,7 +259,7 @@ const Chat: React.FC = () => {
         setMessages([
           {
             id: `welcome-new-${sessionId}`,
-            text: (t("chat.welcome") || "Namaste! I am SevaSetu Health Assistant.") + " How can I assist your health in this consultation?",
+            text: (t("chat.welcome") || "Namaste! I am Arogya Setu Assistant.") + " How can I assist your health in this consultation?",
             isUser: false,
             timestamp: new Date(),
           }
@@ -324,7 +324,7 @@ const Chat: React.FC = () => {
       setMessages([
         {
           id: "welcome-reset",
-          text: (t("chat.welcome") || "Namaste! I am SevaSetu Health Assistant.") + " Chat history cleared. How can I assist your health today?",
+          text: (t("chat.welcome") || "Namaste! I am Arogya Setu Assistant.") + " Chat history cleared. How can I assist your health today?",
           isUser: false,
           timestamp: new Date(),
         }
@@ -350,7 +350,7 @@ const Chat: React.FC = () => {
   };
 
   useEffect(() => {
-    document.title = "Chat with SevaSetu AI | Digital Health Assistant";
+    document.title = "Chat with Arogya Setu | Digital Health Assistant";
     scrollToBottom();
   }, [messages]);
 
@@ -521,7 +521,7 @@ const Chat: React.FC = () => {
       await createVaultRecord({
         title: pendingMemory.display_name,
         category,
-        facility: "Consultation via Seva AI",
+        facility: "Consultation via Arogya Setu",
         summary: pendingMemory.value,
         biomarkers: pendingMemory.key
       });
@@ -549,7 +549,7 @@ const Chat: React.FC = () => {
       await createVaultRecord({
         title: isRx ? `Prescription: ${firstLine}` : `Clinical Note: ${firstLine}`,
         category: isRx ? "prescription" : "lab",
-        facility: "Consultation via Seva AI",
+        facility: "Consultation via Arogya Setu",
         summary: msg.text.slice(0, 500),
         biomarkers: isRx ? "Prescription from Chat" : "Consultation Note"
       });
@@ -573,7 +573,7 @@ const Chat: React.FC = () => {
       await createVaultRecord({
         title: rxTitle.trim(),
         category: "prescription",
-        facility: rxDoctor.trim() || "Consultation via Seva AI",
+        facility: rxDoctor.trim() || "Consultation via Arogya Setu",
         summary: rxMedications.trim(),
         biomarkers: "Prescription / Knowledge Base Record"
       });
@@ -897,7 +897,7 @@ const Chat: React.FC = () => {
                   <div>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-                        SevaSetu Awaaz
+                        Arogya Setu Voice AI
                       </span>
                       <span className="text-[11px] text-slate-500 font-medium">
                         13 Indian Languages • Voice First
@@ -1014,7 +1014,7 @@ const Chat: React.FC = () => {
                   {!msg.isUser && msg.category === "OUT_OF_DOMAIN" && (
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 mb-2 bg-amber-50 text-amber-900 border border-amber-300/80 rounded-full text-[11px] font-bold shadow-sm">
                       <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-                      <span>SevaSetu Medical Intent Firewall • 0 LLM Tokens Spent (&lt;15ms)</span>
+                      <span>Arogya Setu Health Guardrail • 0 LLM Tokens Spent (&lt;15ms)</span>
                     </div>
                   )}
 
@@ -1469,7 +1469,7 @@ const Chat: React.FC = () => {
             </div>
             
             <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] mt-2">
-              SevaSetu AI • Integrated with Supabase Health Memory & Qdrant Cloud Knowledge Base
+              Arogya Setu • Integrated with Supabase Health Memory & Qdrant Cloud Knowledge Base
             </p>
           </div>
         </div>

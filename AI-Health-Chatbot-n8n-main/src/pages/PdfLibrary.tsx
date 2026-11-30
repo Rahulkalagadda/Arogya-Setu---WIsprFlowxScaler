@@ -138,7 +138,7 @@ export const PdfLibrary: React.FC = () => {
     const blobContent = `=====================================================
 ${doc.title}
 Language: ${doc.lang} | Category: ${doc.categoryLabel}
-Published by: SevaSetu Health Knowledge Hub
+Published by: Arogya Setu Health Knowledge Hub
 Aligned with: Ministry of Health & Family Welfare (MoHFW)
 =====================================================
 
@@ -155,7 +155,7 @@ EMERGENCY DISPATCH CONTACTS:
 - Janani Express Maternal Transport: 102
 
 =====================================================
-Verified by SevaSetu AI Clinical Team. For local medical
+Verified by Arogya Setu Clinical Team. For local medical
 centers or Jan Aushadhi generic medicines, visit:
 http://localhost:5173/health-directory
 =====================================================`;

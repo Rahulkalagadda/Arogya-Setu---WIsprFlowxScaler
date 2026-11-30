@@ -43,14 +43,14 @@ const NotFound = () => {
             className="inline-flex items-center justify-center gap-3 bg-white border border-slate-200 text-slate-700 px-10 py-5 rounded-3xl font-black shadow-sm hover:bg-slate-50 active:scale-95 transition-all"
           >
             <MessageSquare className="w-5 h-5" />
-            Ask Seva Assistant
+            Ask Arogya Setu
           </Link>
         </div>
 
         <div className="pt-12 opacity-40">
            <div className="flex items-center justify-center gap-2">
               <ShieldCheck className="text-blue-600 w-6 h-6" />
-              <span className="text-xl font-bold tracking-tight text-blue-700 italic">SevaSetu AI</span>
+              <span className="text-xl font-bold tracking-tight text-blue-700 italic">Arogya Setu</span>
            </div>
         </div>
       </div>

@@ -38,7 +38,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const commands: CommandItem[] = [
     {
       id: "voice_ai",
-      title: "Start Voice AI — SevaSetu Awaaz (No Login)",
+      title: "Start Voice AI — Arogya Setu (No Login)",
       category: "Actions",
       icon: Sparkles,
       action: () => { navigate("/voice"); onClose(); }
@@ -52,7 +52,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     },
     {
       id: "chat",
-      title: "Talk to Seva AI (Live Health Consultation)",
+      title: "Talk to Arogya Setu (Live Health Consultation)",
       category: "Actions",
       icon: MessageSquare,
       action: () => { navigate("/chat"); onClose(); }
@@ -228,7 +228,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             <span>Select</span>
             <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-[10px] font-mono">↵</kbd>
           </div>
-          <span>SevaSetu AI Command OS</span>
+          <span>Arogya Setu Command OS</span>
         </div>
       </div>
     </div>

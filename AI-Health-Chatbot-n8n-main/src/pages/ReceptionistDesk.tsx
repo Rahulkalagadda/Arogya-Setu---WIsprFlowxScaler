@@ -33,7 +33,7 @@ const ReceptionistDesk: React.FC = () => {
   };
 
   useEffect(() => {
-    document.title = 'Clinic Receptionist Desk | SevaSetu Awaaz';
+    document.title = 'Clinic Receptionist Desk | Arogya Setu';
     void loadQueue();
   }, []);
 
@@ -77,7 +77,7 @@ const ReceptionistDesk: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                SevaSetu Awaaz — Clinic Receptionist Desk
+                Arogya Setu — Clinic Receptionist Desk
               </h1>
               <p className="text-xs text-slate-400">
                 Clear pre-visit patient symptom summaries (no diagnosis / no prescription) for fast queue slots &amp; reminders.
@@ -116,7 +116,7 @@ const ReceptionistDesk: React.FC = () => {
             <ClipboardCheck className="w-10 h-10 text-teal-400 mx-auto" />
             <h2 className="text-base font-bold text-white">No Patient Voice Summaries Queued Yet</h2>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Start a SevaSetu Awaaz Voice consultation, speak symptoms, and confirm the summary to send it straight to this clinic counter.
+              Start an Arogya Setu Voice consultation, speak symptoms, and confirm the summary to send it straight to this clinic counter.
             </p>
             <Link
               to="/voice"

@@ -665,7 +665,7 @@ export const SmartwatchModal: React.FC<SmartwatchModalProps> = ({
                       Why Doesn't The Watch Provide All Vitals?
                     </h4>
                     <p className="text-amber-800 dark:text-amber-300 mt-1 leading-relaxed text-[11px] sm:text-xs">
-                      Optical PPG light sensors cannot clinically measure <strong>Blood Pressure</strong> (requires a pneumatic cuff) or <strong>Blood Glucose</strong> (requires a biochemical strip). SevaSetu automatically fuses multiple medical data streams:
+                      Optical PPG light sensors cannot clinically measure <strong>Blood Pressure</strong> (requires a pneumatic cuff) or <strong>Blood Glucose</strong> (requires a biochemical strip). Arogya Setu automatically fuses multiple medical data streams:
                     </p>
                   </div>
                 </div>

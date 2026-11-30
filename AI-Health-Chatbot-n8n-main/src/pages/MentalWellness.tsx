@@ -268,7 +268,7 @@ export const MentalWellness: React.FC = () => {
             className="w-full sm:w-auto px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider rounded-2xl transition-all border border-white/20 flex items-center justify-center gap-2"
           >
             <MessageSquareText className="w-4 h-4" />
-            <span>Chat With Seva AI</span>
+            <span>Chat With Arogya Setu</span>
           </button>
         </div>
       </section>

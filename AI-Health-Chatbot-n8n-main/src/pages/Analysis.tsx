@@ -46,7 +46,7 @@ const Analysis: React.FC = () => {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    document.title = "Medical Report Analysis | SevaSetu AI";
+    document.title = "Medical Report Analysis | Arogya Setu";
   }, []);
 
   const handleUploadClick = () => {
@@ -68,7 +68,7 @@ const Analysis: React.FC = () => {
     setIsUploading(true);
     setChatAnswer(null);
     setReportData(null);
-    toast.info("Seva AI is carefully reviewing your report...");
+    toast.info("Arogya Setu is carefully reviewing your report...");
 
     try {
       const data = await analysisService.analyzeReport(file, user?.id || "anonymous_user");
@@ -99,7 +99,7 @@ const Analysis: React.FC = () => {
       toast.success("Analysis complete! Added to your Vitals and Dashboard.");
     } catch (error: any) {
       console.error("Upload error:", error);
-      const msg = error?.message || "Error connecting to Seva AI. Please try again.";
+      const msg = error?.message || "Error connecting to Arogya Setu. Please try again.";
       toast.error(msg);
       setSelectedImage(null);
       setReportData(null);
@@ -118,7 +118,7 @@ const Analysis: React.FC = () => {
       setChatAnswer(data.response);
       setQuestion("");
     } catch (error) {
-      toast.error("Failed to get answer from Seva AI.");
+      toast.error("Failed to get answer from Arogya Setu.");
     } finally {
       setIsAsking(false);
     }
@@ -339,7 +339,7 @@ const Analysis: React.FC = () => {
                         <div className="flex items-center gap-2 pt-0.5">
                            <Badge className="bg-emerald-50 text-emerald-600 border border-emerald-200 px-2 py-0 text-[10px] font-bold uppercase tracking-wider">Analysis Complete</Badge>
                            <span className="text-slate-300">•</span>
-                           <span className="text-[10px] font-semibold text-slate-400">Powered by Seva AI</span>
+                           <span className="text-[10px] font-semibold text-slate-400">Powered by Arogya Setu</span>
                         </div>
                       </div>
                     </div>
@@ -447,7 +447,7 @@ const Analysis: React.FC = () => {
                               <MessageSquare className="w-5 h-5" />
                             </div>
                             <div className="space-y-3">
-                              <h5 className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em]">Seva AI Responds</h5>
+                              <h5 className="text-[10px] font-black text-blue-600 uppercase tracking-[0.2em]">Arogya Setu Responds</h5>
                               <p className="text-slate-800 text-base font-bold leading-relaxed italic">"{chatAnswer}"</p>
                             </div>
                           </div>
@@ -473,7 +473,7 @@ const Analysis: React.FC = () => {
                             className="w-full md:w-auto bg-blue-600 text-white font-black uppercase text-xs tracking-widest px-8 py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-blue-700 shadow-xl shadow-blue-600/10 active:scale-95 transition-all disabled:opacity-50"
                         >
                           {isAsking ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                          {isAsking ? "Asking..." : "Ask Seva AI"}
+                          {isAsking ? "Asking..." : "Ask Arogya Setu"}
                         </button>
                       </div>
                     </CardContent>
