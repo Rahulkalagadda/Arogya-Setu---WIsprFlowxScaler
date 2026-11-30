@@ -4,7 +4,7 @@ import time
 import struct
 import math
 import asyncio
-from typing import Optional, Dict, Any, Tuple, AsyncGenerator
+from typing import Optional, Dict, Any, Tuple, AsyncGenerator, List
 import httpx
 from groq import Groq
 from ..config.settings import get_settings
@@ -77,13 +77,16 @@ _CONFIRMATION_TOKENS = {
 }
 
 _HINGLISH_MARKERS = {
-    "mujhe", "mere", "meri", "mera", "bete", "beti", "kal", "aaj", "se", "bukhar", "bukhaar",
+    "mujhe", "mujhko", "mere", "meri", "mera", "bete", "beti", "kal", "aaj", "se", "bukhar", "bukhaar",
     "dard", "sar", "sir", "khansi", "khaansi", "sardi", "jukam", "zukaam", "pet", "ulti",
     "saans", "chakkar", "kya", "hai", "hain", "hoon", "hu", "ahe", "mala", "tap", "taap",
     "dokhe", "dukh", "dukhna", "dikhana", "dawai", "dava", "goli", "subah", "raat", "din",
     "saal", "varsh", "bacche", "baccha", "bimar", "beemar", "chahiye", "karu", "karun", "lena",
-    "le", "sakta", "sakti", "khana", "pani", "neend", "aaram", "doctor", "ko", "aur", "ya",
+    "le", "sakta", "sakti", "khana", "pani", "neend", "aaram", "ko", "aur", "ya",
     "nahi", "nahin", "takleef", "uski", "uska", "umar", "kuch", "koi", "bimari", "bataiye",
+    "do", "teen", "chaar", "aa", "raha", "rahi", "rahe", "ho", "aap", "aapko", "achha",
+    "theek", "bhi", "pareshani", "dikkat", "kalpasun", "divas", "khokla", "ani", "pan",
+    "hotoy", "yeto", "yetoy", "dukhate", "dukhtay", "kasa", "kashi", "kay", "aani", "divsanpasun",
 }
 
 
@@ -212,10 +215,21 @@ CRITICAL INSTRUCTIONS:
             return None
         words = set(re.findall(r"[a-zA-Z]+", text.lower()))
         hits = words.intersection(_HINGLISH_MARKERS)
-        if len(hits) >= 2:
-            if any(m in words for m in ("ahe", "mala", "kase", "dokhe", "tap", "kay", "aani")):
+        strong_hindi = {
+            "mujhe", "mujhko", "bukhar", "bukhaar", "dard", "khansi", "khaansi", "sardi",
+            "jukam", "zukaam", "saans", "chakkar", "takleef", "dawai", "dava", "goli",
+            "aapko", "raha", "rahi", "hai", "hain", "hoon", "nahi", "nahin", "kya",
+        }
+        strong_marathi = {
+            "ahe", "mala", "kase", "dokhe", "tap", "taap", "kay", "aani", "ani",
+            "kalpasun", "divsanpasun", "hotoy", "yeto", "yetoy", "dukhate", "dukhtay",
+            "khokla", "tras",
+        }
+        if len(hits) >= 2 or (len(hits) >= 1 and bool(words.intersection(strong_hindi | strong_marathi)) and len(words) <= 6):
+            if words.intersection(strong_marathi):
                 return "marathish"
-            return "hinglish"
+            if words.intersection(strong_hindi) or len(hits) >= 2:
+                return "hinglish"
         return None
 
     @staticmethod
@@ -286,23 +300,13 @@ class IndicSTTService:
         "♪",
     }
 
-    SUPPORTED_WHISPER_LANGS = {"hi", "mr", "te", "ta", "bn", "gu", "kn", "ml", "ur", "en", "pa", "or", "as"}
+    SUPPORTED_WHISPER_LANGS = {"hi", "mr", "en"}
 
     WHISPER_LANG_NAME_TO_CODE = {
         "hindi": "hi",
         "marathi": "mr",
-        "telugu": "te",
-        "tamil": "ta",
-        "bengali": "bn",
-        "gujarati": "gu",
-        "kannada": "kn",
-        "malayalam": "ml",
-        "odia": "or",
-        "oriya": "or",
-        "urdu": "ur",
-        "punjabi": "pa",
+        "urdu": "ur",  # Never treat Urdu as Hindi
         "nepali": "hi",
-        "assamese": "as",
         "konkani": "mr",
         "sanskrit": "hi",
         "sindhi": "hi",
@@ -324,16 +328,16 @@ class IndicSTTService:
     )
 
     MARATHI_STRICT_MARKERS = (
-        "ळ", "आहे", "आहेत", "नाही", "मला", "काय", "तुम्ही", "माझा", "माझी", "माझे",
+        "ळ", "आहे", "आहेत", "नाही", "मला", "काय", "तुम्ही", "तुम्हाला", "माझा", "माझी", "माझे",
         "माझ्या", "पासून", "आणि", "करू", "कसे", "कसा", "कशी", "झालं", "झाला", "झाली",
-        "दुखतंय", "दुखते", "येतोय", "येतेय", "घेऊ", "होय", "बरं", "सांगा", "डोकेदुखी",
-        "कालपासून", "सर्दी", "वाटतंय", "वाटत",
+        "दुखतंय", "दुखते", "येतोय", "येतेय", "येत", "घेऊ", "होय", "बरं", "सांगा", "डोकेदुखी",
+        "कालपासून", "दिवसांपासून", "सर्दी", "वाटतंय", "वाटत", "होतोय", "त्रास", "खोकला", "तापा",
     )
 
     HINDI_STRICT_MARKERS = (
-        "है", "हैं", "हूँ", "मैं", "मुझे", "मेरा", "मेरी", "मेरे", "नहीं", "क्या",
-        "कैसे", "कैसा", "कैसी", "और", "करूँ", "बताइए", "हुआ", "हुई", "रहा", "रही",
-        "बेटे", "बेटी", "चाहिए", "दवाई", "बुखार",
+        "है", "हैं", "हूँ", "हूं", "मैं", "मुझे", "मेरा", "मेरी", "मेरे", "नहीं", "नही", "क्या",
+        "कैसे", "कैसा", "कैसी", "और", "करूँ", "बताइए", "हुआ", "हुई", "रहा", "रही", "रहे",
+        "बेटे", "बेटी", "चाहिए", "दवाई", "बुखार", "आपको", "इसके", "अलावा", "परेशानी",
     )
 
     CLARIFICATION_PROMPTS = {
@@ -381,31 +385,13 @@ class IndicSTTService:
             if re.search(r"[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF\u0400-\u04FF\u0370-\u03FF\u0590-\u05FF\u0E00-\u0E7F]", text):
                 return "unsupported"
 
-            # 2. Regional Indic scripts
-            if re.search(r"[\u0C00-\u0C7F]", text):
-                return "te"
-            if re.search(r"[\u0B80-\u0BFF]", text):
-                return "ta"
-            if re.search(r"[\u0980-\u09FF]", text):
-                if re.search(r"[ৰৱ]", text) or wl == "assamese" or recent_language == "as":
-                    return "as"
-                return "bn"
-            if re.search(r"[\u0A80-\u0AFF]", text):
-                return "gu"
-            if re.search(r"[\u0C80-\u0CFF]", text):
-                return "kn"
-            if re.search(r"[\u0D00-\u0D7F]", text):
-                return "ml"
-            if re.search(r"[\u0B00-\u0B7F]", text):
-                return "or"
-            if re.search(r"[\u0A00-\u0A7F]", text):
-                return "pa"
+            # 2. Never treat Perso-Arabic / Urdu script as Hindi
             if re.search(r"[\u0600-\u06FF]", text):
-                if wl in ("arabic", "persian", "farsi") and not re.search(r"[ٹڈڑںےھہ]", text):
+                if wl in ("arabic", "persian", "farsi"):
                     return "unsupported"
                 return "ur"
 
-            # 3. Devanagari disambiguation: Marathi vs Hindi using markers ("ळ", "आहे", "मला", "काय") + recent context
+            # 3. Devanagari disambiguation: Marathi vs Hindi using markers + recent context
             if re.search(r"[\u0900-\u097F]", text):
                 mr_score = sum(2 if m == "ळ" else 1 for m in IndicSTTService.MARATHI_STRICT_MARKERS if m in text)
                 hi_score = sum(1 for m in IndicSTTService.HINDI_STRICT_MARKERS if m in text)
@@ -426,6 +412,18 @@ class IndicSTTService:
             if IndicSTTService.NON_INDIAN_TEXT_PATTERN.search(text):
                 return "unsupported"
 
+            # 5. Latin-script Romanized Hinglish / Marathish detection before English fallback
+            style = WisprMedicalCleaner.detect_code_switched_style(text)
+            if style == "marathish":
+                return "mr"
+            if style == "hinglish":
+                return "hi"
+
+            # 6. Short/ambiguous replies ("2 din", "haan", "ok", "yes", "101") preserve active session language
+            words = re.findall(r"[A-Za-z]+", text.lower())
+            if recent_language in ("hi", "mr") and len(words) <= 2:
+                return recent_language
+
         if wl in IndicSTTService.NON_INDIAN_WHISPER_LANGS:
             return "unsupported"
 
@@ -433,6 +431,9 @@ class IndicSTTService:
             mapped = IndicSTTService.WHISPER_LANG_NAME_TO_CODE.get(wl)
             if mapped:
                 return mapped
+
+        if recent_language in ("hi", "mr", "en"):
+            return recent_language
 
         return "en"
 
@@ -505,6 +506,47 @@ class IndicSTTService:
         return True
 
     @staticmethod
+    def trim_silence_pcm16(
+        pcm_bytes: bytes,
+        sample_rate: int = 16000,
+        min_frame_rms: float = 95.0,
+        pad_ms: int = 180,
+    ) -> bytes:
+        """
+        Trim leading and trailing silence from 16kHz 16-bit PCM while retaining `pad_ms`
+        margin around active speech so Whisper does not hallucinate or misdetect language
+        on long pre-speech room noise.
+        """
+        if not pcm_bytes or len(pcm_bytes) < 6400:
+            return pcm_bytes
+        num_samples = len(pcm_bytes) // 2
+        samples = struct.unpack(f"<{num_samples}h", pcm_bytes[: num_samples * 2])
+        frame_len = max(320, int(sample_rate * 0.05))  # 50ms frames
+        first_active = None
+        last_active = None
+
+        for idx, start in enumerate(range(0, num_samples - frame_len + 1, frame_len)):
+            sq = 0.0
+            for i in range(start, start + frame_len, 2):
+                s = samples[i]
+                sq += s * s
+            rms = math.sqrt(sq / (frame_len / 2))
+            if rms >= min_frame_rms:
+                if first_active is None:
+                    first_active = start
+                last_active = start + frame_len
+
+        if first_active is None or last_active is None:
+            return pcm_bytes
+
+        pad_samples = int((sample_rate * pad_ms) / 1000)
+        trim_start = max(0, first_active - pad_samples)
+        trim_end = min(num_samples, last_active + pad_samples)
+        if trim_end <= trim_start:
+            return pcm_bytes
+        return pcm_bytes[trim_start * 2 : trim_end * 2]
+
+    @staticmethod
     def filter_hallucination(text: str, segments: Optional[Any] = None) -> str:
         if not text:
             return ""
@@ -574,64 +616,158 @@ class IndicSTTService:
         return None
 
     @staticmethod
+    def _extract_low_confidence_segments(segments: Optional[Any]) -> List[Dict[str, Any]]:
+        """Identify segments with low Whisper log-probability or high no-speech probability."""
+        low_conf: List[Dict[str, Any]] = []
+        if not segments:
+            return low_conf
+        try:
+            for seg in list(segments):
+                seg_text = (getattr(seg, "text", None) if not isinstance(seg, dict) else seg.get("text", "")) or ""
+                avg_lp = getattr(seg, "avg_logprob", None) if not isinstance(seg, dict) else seg.get("avg_logprob", None)
+                no_sp = getattr(seg, "no_speech_prob", None) if not isinstance(seg, dict) else seg.get("no_speech_prob", None)
+                if not seg_text.strip():
+                    continue
+                is_low = (avg_lp is not None and float(avg_lp) < -0.75) or (no_sp is not None and float(no_sp) > 0.45)
+                if is_low:
+                    low_conf.append({
+                        "text": seg_text.strip(),
+                        "avg_logprob": round(float(avg_lp), 3) if avg_lp is not None else None,
+                        "no_speech_prob": round(float(no_sp), 3) if no_sp is not None else None,
+                    })
+        except Exception:
+            pass
+        return low_conf
+
+    @staticmethod
+    def _transcribe_groq_meta_sync(
+        audio_bytes: bytes,
+        filename: str,
+        language: Optional[str] = None,
+        recent_language: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        client = _get_groq_client()
+        if not client:
+            raise RuntimeError("GROQ_API_KEY is not configured.")
+
+        req_mode = (language or "auto").lower().split("-")[0].strip()
+        lang_code = req_mode if req_mode in IndicSTTService.SUPPORTED_WHISPER_LANGS else None
+
+        def _build_kwargs(force_lang: Optional[str]) -> Dict[str, Any]:
+            kw: Dict[str, Any] = {
+                "file": (filename or "audio.webm", audio_bytes),
+                "model": "whisper-large-v3",
+                "response_format": "verbose_json",
+                "temperature": 0.0,
+            }
+            if force_lang == "en":
+                kw["language"] = "en"
+                kw["prompt"] = (
+                    "Indian English health conversation. I have had fever, cough, body pain since two days. "
+                    "Medicines: Paracetamol, Dolo-650, Crocin, Budesal, Montair-LC, ORS."
+                )
+            elif force_lang == "mr":
+                kw["language"] = "mr"
+                kw["prompt"] = (
+                    "हे भारतीय आरोग्य संभाषण आहे. मला दोन दिवसांपासून ताप, खोकला, सर्दी, डोकेदुखी आणि अशक्तपणा आहे. "
+                    "औषधे: पॅरासिटामॉल, डोलो-650, क्रोसिन, ओआरएस."
+                )
+            elif force_lang == "hi":
+                kw["language"] = "hi"
+                kw["prompt"] = (
+                    "यह भारतीय स्वास्थ्य बातचीत है। मुझे दो दिन से बुखार, खांसी, जुकाम, सिरदर्द और कमजोरी है। "
+                    "दवाइयाँ: पैरासिटामोल, डोलो-650, क्रोसिन, ओआरएस।"
+                )
+            elif req_mode == "hinglish":
+                # Do not lock Whisper into Devanagari-only so English words (fever, body pain, tablet) stay crisp
+                kw["prompt"] = (
+                    "Namaste, mujhe do din se fever aa raha hai aur body pain ho raha hai. "
+                    "मुझे दो दिन से बुखार और खांसी है। Paracetamol, Dolo-650, tablet, problem."
+                )
+            else:
+                # Focused MVP prompt (Marathi, Hindi, Hinglish, Indian English only — no unrelated Indic/Urdu scripts)
+                kw["prompt"] = (
+                    "नमस्ते, मुझे दो दिन से बुखार आ रहा है। "
+                    "मला दोन दिवसांपासून ताप येत आहे. "
+                    "Mujhe kal se fever aur body pain hai. I have fever and cough. Paracetamol, Dolo-650."
+                )
+            return kw
+
+        transcription = client.audio.transcriptions.create(**_build_kwargs(lang_code))
+        segments = getattr(transcription, "segments", None)
+        raw_text = IndicSTTService.filter_hallucination(getattr(transcription, "text", "") or "", segments=segments)
+        whisper_lang = (getattr(transcription, "language", None) or "").lower().strip()
+
+        # If Whisper returned Perso-Arabic script or classified Hindi audio as Urdu in auto/hi/hinglish,
+        # re-transcribe the audio explicitly as Hindi Devanagari. Never silently treat Urdu script as Hindi.
+        has_perso_arabic = bool(re.search(r"[\u0600-\u06FF]", raw_text))
+        if (has_perso_arabic or whisper_lang == "urdu") and lang_code not in ("en", "mr"):
+            retry = client.audio.transcriptions.create(**_build_kwargs("hi"))
+            retry_segs = getattr(retry, "segments", None)
+            retry_text = IndicSTTService.filter_hallucination(getattr(retry, "text", "") or "", segments=retry_segs)
+            if retry_text and not re.search(r"[\u0600-\u06FF]", retry_text):
+                raw_text = retry_text
+                segments = retry_segs
+                whisper_lang = "hindi"
+                has_perso_arabic = False
+
+        if has_perso_arabic:
+            # Do not treat unrecoverable Urdu transcription as Hindi
+            return {
+                "text": "",
+                "raw_rejected_text": raw_text,
+                "detected_language": "ur",
+                "whisper_language": whisper_lang or "urdu",
+                "urdu_rejected": True,
+                "low_confidence_segments": IndicSTTService._extract_low_confidence_segments(segments),
+            }
+
+        detected_code = IndicSTTService.detect_language_code(raw_text, whisper_lang, recent_language=recent_language)
+        if detected_code in ("unsupported", "ur"):
+            return {
+                "text": "" if detected_code == "ur" else raw_text,
+                "detected_language": detected_code,
+                "whisper_language": whisper_lang,
+                "urdu_rejected": detected_code == "ur",
+                "low_confidence_segments": IndicSTTService._extract_low_confidence_segments(segments),
+            }
+
+        if lang_code in ("mr", "hi", "en"):
+            if lang_code == "mr" and detected_code == "hi":
+                detected_code = "mr"
+            elif not raw_text:
+                detected_code = lang_code
+        elif req_mode == "hinglish":
+            detected_code = "hi"
+
+        low_conf_segs = IndicSTTService._extract_low_confidence_segments(segments)
+        return {
+            "text": raw_text,
+            "detected_language": detected_code,
+            "whisper_language": whisper_lang,
+            "low_confidence_segments": low_conf_segs,
+        }
+
+    @staticmethod
     def _transcribe_groq_detailed_sync(
         audio_bytes: bytes,
         filename: str,
         language: Optional[str] = None,
         recent_language: Optional[str] = None,
     ) -> Tuple[str, str]:
-        client = _get_groq_client()
-        if not client:
-            raise RuntimeError("GROQ_API_KEY is not configured.")
+        meta = IndicSTTService._transcribe_groq_meta_sync(audio_bytes, filename, language, recent_language)
+        return meta["text"], meta["detected_language"]
 
-        lang_code = None
-        if language and language.lower().strip() not in ("auto", "detect", ""):
-            prefix = language.lower().split("-")[0].strip()
-            if prefix in IndicSTTService.SUPPORTED_WHISPER_LANGS:
-                lang_code = prefix
-
-        kwargs: Dict[str, Any] = {
-            "file": (filename or "audio.webm", audio_bytes),
-            "model": "whisper-large-v3",
-            "response_format": "verbose_json",
-            "temperature": 0.0,
-        }
-        prompt_by_lang = {
-            "en": "Indian medical consultation in Indian English. Terms: Paracetamol, Budesal, Montair-LC, Amoxicillin, Dolo-650, ABHA Card.",
-            "hi": "भारतीय स्वास्थ्य परामर्श। बुखार, खांसी, सिर दर्द, पैरासिटामोल, बुडेसल, अमॉक्सिसिलिन, मोंटेयर एलसी, आभा कार्ड।",
-            "mr": "मराठी आरोग्य तपासणी. ताप, सर्दी, खोकला, डोकेदुखी, पॅरासिटामॉल, बुडेसाल, डॉक्टरांचा सल्ला.",
-            "te": "తెలుగు ఆరోగ్య సంప్రదింపు. జ్వరం, దగ్గు, జలుబు, తలనొప్పి, పారాసిటమాల్, బుడెసాల్, డాక్టర్.",
-            "ta": "தமிழ் மருத்துவ ஆலோசனை. காய்ச்சல், இருமல், சளி, தலைவலி, பாராசிட்டமால்.",
-            "bn": "বাংলা স্বাস্থ্য পরামর্শ। জ্বর, কাশি, সর্দি, মাথাব্যথা, প্যারাসিটামল।",
-            "gu": "ગુજરાતી આરોગ્ય પરામર્શ. તાવ, ઉધરસ, શરદી, માથાનો દુખાવો, પેરાસીટામોલ.",
-            "kn": "ಕನ್ನಡ ಆರೋಗ್ಯ ಸಲಹೆ. ಜ್ವರ, ಕೆಮ್ಮು, ಶೀತ, ತಲೆನೋವು, ಪ್ಯಾರಾಸಿಟಮಾಲ್.",
-            "ml": "മലയാളം ആരോഗ്യ പരിശോധന. പനി, ചുമ, ജലദോഷം, തലവേദന, പാരസെറ്റമോൾ.",
-            "pa": "ਪੰਜਾਬੀ ਸਿਹਤ ਸਲਾਹ। ਬੁਖਾਰ, ਖੰਘ, ਜ਼ੁਕਾਮ, ਸਿਰ ਦਰਦ, ਪੈਰਾਸੀਟਾਮੋਲ।",
-            "ur": "طبی مشورہ۔ بخار، کھانسی، نزلہ، سر درد، پیراسیٹامول۔",
-        }
-        whisper_explicit_langs = {"hi", "mr", "te", "ta", "bn", "gu", "kn", "ml", "ur", "en", "pa", "as"}
-        if lang_code and lang_code in whisper_explicit_langs:
-            kwargs["language"] = lang_code
-            kwargs["prompt"] = prompt_by_lang.get(
-                lang_code,
-                "SevaSetu health consultation: Paracetamol, Budesal, Montair-LC.",
-            )
-        # In Auto-Detect mode, keep prompt omitted so Whisper uses unbiased acoustic multilingual recognition
-
-        transcription = client.audio.transcriptions.create(**kwargs)
-        segments = getattr(transcription, "segments", None)
-        raw_text = IndicSTTService.filter_hallucination(getattr(transcription, "text", "") or "", segments=segments)
-        whisper_lang = getattr(transcription, "language", None)
-        detected_code = IndicSTTService.detect_language_code(raw_text, whisper_lang, recent_language=recent_language)
-        if detected_code == "unsupported":
-            return raw_text, "unsupported"
-        if lang_code and lang_code in ("mr", "hi", "or", "pa", "as", "te", "ta", "bn", "gu", "kn", "ml", "ur", "en"):
-            # Preserve explicit regional Devanagari choice (e.g. user picked Marathi) if script is Devanagari
-            if lang_code == "mr" and detected_code == "hi":
-                detected_code = "mr"
-            elif not raw_text:
-                detected_code = lang_code
-        return raw_text, detected_code
+    @staticmethod
+    async def transcribe_with_groq_whisper_meta(
+        audio_bytes: bytes,
+        filename: str,
+        language: Optional[str] = None,
+        recent_language: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return await asyncio.to_thread(
+            IndicSTTService._transcribe_groq_meta_sync, audio_bytes, filename, language, recent_language
+        )
 
     @staticmethod
     async def transcribe_with_groq_whisper(
@@ -1258,10 +1394,33 @@ class IndicTTSService:
     @staticmethod
     def _resolve_synth_params(text: str, language: str, voice_preference: str) -> Tuple[str, str, str]:
         lang_key = language.lower().split("-")[0] if language else "auto"
+        if lang_key == "hinglish":
+            lang_key = "hi"
+        elif lang_key == "marathish":
+            lang_key = "mr"
+
         prelim_clean = IndicTTSService.clean_text_for_speech(text, "en")
+        style_hint = WisprMedicalCleaner.detect_code_switched_style(prelim_clean)
         script_lang = IndicSTTService.detect_language_code(prelim_clean, None)
-        if lang_key in ("auto", "detect", "") or (script_lang != "en" and lang_key == "en"):
-            lang_key = script_lang
+
+        if lang_key in ("auto", "detect", ""):
+            if style_hint == "hinglish":
+                lang_key = "hi"
+            elif style_hint == "marathish":
+                lang_key = "mr"
+            else:
+                lang_key = script_lang
+        elif lang_key == "en":
+            # Only switch from explicit 'en' if text itself is clearly Devanagari or Hinglish/Marathish
+            if style_hint == "hinglish":
+                lang_key = "hi"
+            elif style_hint == "marathish":
+                lang_key = "mr"
+            elif script_lang in ("hi", "mr"):
+                lang_key = script_lang
+
+        # Note: if lang_key is explicitly 'hi' or 'mr' (including Hinglish responses), keep it
+        # so Roman-script Hinglish speaks through the Hindi neural voice (hi-IN-SwaraNeural).
         if lang_key not in IndicTTSService.INDIC_FEMALE_VOICES:
             lang_key = "en"
         clean_text = IndicTTSService.clean_text_for_speech(text, lang_key)

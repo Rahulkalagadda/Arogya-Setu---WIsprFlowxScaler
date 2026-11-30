@@ -1,3 +1,5 @@
+> **[LEGACY ARCHIVE NOTICE]** Legacy pitch-deck generator prompt from the pre-redesign multi-module project. The active application is **SevaSetu Awaaz** documented in [`README.md`](README.md).
+
 # ChatGPT PPTX Pitch Deck Generator Prompt
 ### *Turnkey Prompts to Generate a Downloadable PowerPoint (.pptx) via ChatGPT*
 
