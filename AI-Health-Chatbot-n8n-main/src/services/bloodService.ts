@@ -357,21 +357,30 @@ export const bloodService = {
     ];
   },
 
-  async registerDonor(payload: any): Promise<any> {
+  async registerDonor(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
     const res = await fetch(`${API_BASE_URL}/blood/donors`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error("Failed to register donor");
-    return await res.json();
+    return (await res.json()) as Record<string, unknown>;
   },
 
-  async getBloodStats(): Promise<any> {
+  async getBloodStats(): Promise<{
+    verified_blood_banks: number;
+    active_emergency_sos: number;
+    upcoming_donation_camps: number;
+    registered_volunteer_donors: number;
+    emergency_helpline: string;
+    national_transfusion_helpline: string;
+  }> {
     try {
       const res = await fetch(`${API_BASE_URL}/blood/stats`);
       if (res.ok) return await res.json();
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Blood stats fetch failed, using fallback:", e);
+    }
     return {
       verified_blood_banks: 10,
       active_emergency_sos: 2,

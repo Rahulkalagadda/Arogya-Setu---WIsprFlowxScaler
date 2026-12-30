@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Python 3.11 • pytest • ruff)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: sqlite:////tmp/arogya_ci.db
+      GROQ_API_KEY: ""
+      QDRANT_URL: ""
+      QDRANT_API_KEY: ""
+      REDIS_URL: ""
+      VOICE_ENABLE_INDIC_AI: "false"
+      SECRET_KEY: ci-ephemeral-secret-key-not-for-prod
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install backend and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint (Ruff correctness gate)
+        run: ruff check app tests
+
+      - name: Lint debt summary (advisory unused imports/vars)
+        continue-on-error: true
+        run: ruff check --select F401,F841 --statistics app tests
+
+      - name: Run pytest with coverage
+        run: |
+          pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: Upload backend coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+
+      - name: Publish backend quality summary
+        if: always()
+        run: |
+          python -c "
+          import os, xml.etree.ElementTree as ET
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          if not summary_path:
+              raise SystemExit(0)
+          lines = ['## Backend Quality Summary', '']
+          if os.path.exists('coverage.xml'):
+              root = ET.parse('coverage.xml').getroot()
+              pct = float(root.attrib.get('line-rate', 0)) * 100
+              covered = root.attrib.get('lines-covered', '?')
+              valid = root.attrib.get('lines-valid', '?')
+              lines.append(f'- **Line coverage (app/)**: {pct:.1f}% ({covered}/{valid} statements)')
+          with open(summary_path, 'a', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          "
+
+  frontend:
+    name: Frontend (Node 20 • tsc • Vitest • build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AI-Health-Chatbot-n8n-main
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: AI-Health-Chatbot-n8n-main/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: ESLint check (tested and rebuilt modules)
+        run: |
+          npx eslint \
+            src/pages/Landing.tsx \
+            src/pages/Login.tsx \
+            src/pages/Signup.tsx \
+            src/lib/utils.ts \
+            src/data/firstAidData.ts \
+            src/services/bloodService.ts \
+            src/utils/audioPlaybackManager.ts
+
+      - name: ESLint full-repo debt summary (advisory)
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Run Vitest with coverage
+        run: npm run test:coverage
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Upload frontend coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: AI-Health-Chatbot-n8n-main/coverage/
+
+      - name: Publish frontend quality summary
+        if: always()
+        run: |
+          node -e "
+          const fs = require('fs');
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          if (!summaryPath) process.exit(0);
+          const lines = ['## Frontend Quality Summary', ''];
+          const covFile = 'coverage/coverage-summary.json';
+          if (fs.existsSync(covFile)) {
+            const data = JSON.parse(fs.readFileSync(covFile, 'utf8'));
+            const total = data.total || {};
+            lines.push('- **Scoped tested-module line coverage**: ' + (total.lines?.pct ?? '?') + '%');
+            lines.push('- **Scoped tested-module branch coverage**: ' + (total.branches?.pct ?? '?') + '%');
+          }
+          fs.appendFileSync(summaryPath, lines.join('\n') + '\n');
+          "
+
+  docker-and-hygiene:
+    name: Docker Config & Secret Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Ensure no secrets, keys, or local DBs are tracked
+        run: |
+          python3 -c "
+          import re, subprocess, sys
+          files = subprocess.check_output(['git', 'ls-files'], text=True).splitlines()
+          pat = re.compile(r'(^|/)\.env($|\.(?!example$))|\.(pem|key|sqlite|sqlite3|db)$|credentials.*\.json$')
+          bad = [f for f in files if pat.search(f.strip())]
+          if bad:
+              print('ERROR: Sensitive or local DB files are tracked in git:')
+              print('\n'.join(bad))
+              sys.exit(1)
+          print('Secret and DB hygiene check passed.')
+          "

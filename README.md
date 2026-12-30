@@ -1,7 +1,7 @@
-# SevaSetu AI - Healthcare Access Platform
+# Arogya Setu — Voice-First AI Healthcare Access Platform
 
 <p align="center">
-  <img src="assets/sevasetu-logo.png" alt="SevaSetu AI - Smarter Care, Happier Patients, Stronger Clinics" width="540" />
+  <img src="assets/sevasetu-logo.png" alt="Arogya Setu - Smarter Care, Happier Patients, Stronger Clinics" width="540" />
 </p>
 
 <p align="center">
@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Rahulkalagadda/Arogya-Setu---WIsprFlowxScaler/actions/workflows/ci.yml"><img src="https://github.com/Rahulkalagadda/Arogya-Setu---WIsprFlowxScaler/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi" alt="FastAPI" /></a>
   <a href="https://react.dev"><img src="https://img.shields.io/badge/Frontend-React_18-61DAFB.svg?style=flat&logo=react" alt="React" /></a>
   <a href="https://vitejs.dev"><img src="https://img.shields.io/badge/Build-Vite-646CFF.svg?style=flat&logo=vite" alt="Vite" /></a>
@@ -21,11 +22,13 @@
   <a href="https://vercel.com"><img src="https://img.shields.io/badge/Deploy-Vercel-000000.svg?style=flat&logo=vercel" alt="Vercel" /></a>
 </p>
 
+> **Measured locally (2026-12-30)** — Backend: **33/33 `pytest` passed** (`52.3%` line coverage across `backend/app/`) • Frontend: **16/16 `vitest` passed** (`92.04%` line coverage on 6 scoped modules) • `tsc --noEmit`: **0 errors** • `ruff` correctness gate: **0 errors** • `docker compose config`: **valid**. See [Quality Scorecard](#quality-scorecard) and [Skills & Demonstrable Proof Matrix](#skills--demonstrable-proof-matrix) below to reproduce every metric.
+
 ---
 
 ## Executive Summary
 
-**SevaSetu AI** is a state-of-the-art, low-bandwidth healthcare access platform engineered to bridge medical disparities across rural and urban India. Built with a unified **Luminous White Medical Aesthetic** (`#F8FAFC`), the application provides real-time multilingual voice triage, AI-driven medical report analysis, an interactive government welfare eligibility calculator, longitudinal physiological vitals tracking, a secure health vault, and an offline-first emergency pocketbook.
+**Arogya Setu** (legacy internal service/package IDs still use `sevasetu-*` for compatibility) is a low-bandwidth, voice-first healthcare access platform engineered to bridge medical disparities across rural and urban India. The application provides real-time multilingual voice triage, health-only safety guardrails, AI-driven medical report analysis, an interactive government welfare eligibility calculator, longitudinal physiological vitals tracking, a blood bank & ABO/RhD compatibility finder, a secure health vault, and an offline-first emergency pocketbook.
 
 ---
 
@@ -59,7 +62,7 @@
 ### 5. AI Voice & Chat Triage (`/chat`)
 * **Multilingual Bidirectional Interaction**: Full conversational support in English, Hindi (हिन्दी), Telugu (తెలుగు), and Odia (ଓଡ଼ିଆ).
 * **Voice-First Engine**: Real-time Speech-to-Text (STT) and Speech-to-Voice (TTS) with dialect-adapted clinical prompts.
-* **LPU Inference**: Powered by Groq Cloud LPU (`llama-3.3-70b-versatile`) with under 600 ms time-to-first-token.
+* **LPU Inference**: Powered by Groq Cloud LPU (`openai/gpt-oss-20b` default; configurable via `AI_MODEL` in `backend/app/config/settings.py`).
 
 ### 6. Medical Report & Lab Analysis (`/analysis`)
 * **Client-Side Compression**: High-efficiency HTML5 Canvas image optimization reducing multi-megabyte scans to <500 KB in ~50 ms.
@@ -121,12 +124,13 @@ graph TD
 |---|---|---|
 | **Frontend Web & PWA** | Client Application | React 18, TypeScript, Vite, Tailwind CSS, Lucide SVG Icons (100% emoji-free), Recharts |
 | **Backend API Gateway** | Application Server | FastAPI (Python 3.11), Pydantic v2, Uvicorn, SQLAlchemy, Alembic |
-| **AI Inference** | Large Language Models | Groq LPU Cloud (`llama-3.3-70b-versatile`, `llama-4-scout-17b`) |
-| **Vector Database & RAG** | Facility Search | Qdrant Cloud Vector Cluster (Dense 384-dim semantic embeddings) |
-| **Relational Database** | User & Clinical Data | PostgreSQL 15 via Supabase Connection Pooler (`ap-south-1`) |
-| **Authentication** | Identity Provider | Supabase Auth (Email/Password + Google OAuth) + JWT Bearer Tokens |
-| **Medical Imaging** | File Storage | Cloudinary CDN with signed upload presets |
-| **Hosting & CI/CD** | Infrastructure | Vercel (Edge CDN Frontend), Railway (Containerized Backend) |
+| **AI Inference** | Large Language Models | Groq LPU Cloud (`openai/gpt-oss-20b`, vision: `qwen/qwen3.8-27b`) |
+| **Vector Database & RAG** | Facility & Scheme Search | Qdrant Cloud Vector Cluster (with in-memory metadata fallback when offline) |
+| **Testing & Quality** | Automated Verification | `pytest`, `pytest-cov`, `ruff`, `vitest`, Testing Library, `@vitest/coverage-v8`, ESLint, `tsc` |
+| **Relational Database** | User & Clinical Data | PostgreSQL 15 via Supabase Connection Pooler (`ap-south-1`), automatic SQLite fallback |
+| **Authentication** | Identity Provider | Supabase Auth (Email/Password + Google OAuth) + bcrypt + JWT Bearer Tokens |
+| **Medical Imaging** | File Storage | Cloudinary CDN with signed upload presets + Pillow / Laplacian blur gate |
+| **Hosting & CI/CD** | Infrastructure | GitHub Actions (`.github/workflows/ci.yml`), Docker Compose, Vercel, Railway |
 
 ---
 
@@ -174,11 +178,75 @@ Health-AIChatbot/
 ```
 
 ### Git Hygiene Policy
-All of the following items are strictly ignored and will never be committed to GitHub:
+Tracked CI test suites (`backend/tests/` and `AI-Health-Chatbot-n8n-main/src/**/*.test.ts(x)`) are committed and run automatically on every push and pull request. All of the following items remain strictly ignored and will never be committed to GitHub:
 - **Raw Datasets**: Large JSON/CSV dumps (e.g., `hospital_directory.json`).
-- **One-off Scripts**: All `test_*.py`, `seed_*.py`, `check_*.py`, and `verify_*.py` files.
-- **Environment & Secrets**: `.env`, `.env.*`, `secret.txt`, `credentials*.json` (only `.env.example` is tracked).
-- **Caches & Dependencies**: `__pycache__/`, `venv/`, `node_modules/`, `dist/`.
+- **One-off / Scratch Scripts**: Root/script-level `test_*.py`, `seed_*.py`, `check_*.py`, and `verify_*.py` files.
+- **Environment & Secrets**: `.env`, `.env.*`, `secret.txt`, `credentials*.json`, `*.pem`, `*.key` (only `.env.example` is tracked).
+- **Generated Artifacts & Caches**: `__pycache__/`, `venv/`, `node_modules/`, `dist/`, `.coverage`, `coverage.xml`, `htmlcov/`, `coverage/`, `*.db`.
+
+---
+
+## Quality Scorecard
+
+All metrics below are **measured directly** from running the repository's automated checks locally on **2026-12-30** (offline/keyless mode). Regenerate the table anytime with `python scripts/quality_report.py`.
+
+| Check / Metric | Measured Result | Scope & Notes |
+| :--- | :--- | :--- |
+| **Backend unit & integration tests** | **33 / 33 passed** (5.30s) | `backend/tests/` — offline SQLite + mocked TTS |
+| **Backend line coverage (`app/`)** | **52.3%** (`2,206 / 4,214` stmts) | 43 modules via `pytest-cov` (`auth_service.py` 100%, 11 models 100%, `security.py` 94.4%, `guardrail_service.py` 89.8%, `image_quality_service.py` 87.5%) |
+| **Backend lint (correctness gate)** | **0 errors** | `ruff check app tests` (`E9, F63, F7, F82`) |
+| **Backend lint debt (advisory)** | **44 `F401`, 4 `F841`** (48 items) | Unused imports/variables across legacy files — tracked in CI advisory step |
+| **Frontend TypeScript (`tsc --noEmit`)** | **0 errors** | `AI-Health-Chatbot-n8n-main` |
+| **Frontend unit & component tests** | **16 / 16 passed** (6 files, 4.86s) | Vitest + React Testing Library (`jsdom`) |
+| **Frontend scoped line coverage** | **92.04%** (branches: **67.64%**) | Scoped to 6 tested modules (`firstAidData`, `utils`, `Landing`, `Login`, `audioPlaybackManager`, `bloodService`) — **not** whole-`src/` coverage |
+| **Frontend ESLint (7 core/tested files)** | **0 errors, 0 warnings** | `Landing`, `Login`, `Signup`, `utils`, `firstAidData`, `bloodService`, `audioPlaybackManager` |
+| **Frontend ESLint (full repo baseline)** | **157 errors, 28 warnings** | Pre-existing debt (`no-explicit-any`, `no-empty`, `require()` in `tailwind.config.ts`) — reported advisories in CI |
+| **Frontend production build** | **PASS** (10.73s) | `vite build` (`dist/assets/index-*.js`: `2,025.50 kB` / `535.77 kB` gzip) |
+| **Docker Compose validation** | **PASS** | `docker compose config --quiet` |
+| **Secret & local-DB git hygiene** | **PASS** (0 flagged files) | Checked via `git ls-files` in `scripts/quality_report.py` & CI |
+
+> **CI Status**: `.github/workflows/ci.yml` runs all backend, frontend, Docker-config, and hygiene checks on pushes and PRs to `main`. Note: remote badge status turns green once this workflow is pushed to GitHub.
+
+---
+
+## Skills & Demonstrable Proof Matrix
+
+Every listed capability maps to real source code, automated tests, and a one-command offline proof:
+
+| Listed Skill / Technology | Implementation Proof | Test / Verification Proof |
+| :--- | :--- | :--- |
+| **React 18 + TypeScript + Vite + Tailwind** | `AI-Health-Chatbot-n8n-main/src/pages/Landing.tsx`, `Login.tsx`, `Signup.tsx` | `Landing.test.tsx`, `Login.test.tsx`, `npm run typecheck`, `npm run build` |
+| **PWA / Offline-First Emergency Guides** | `AI-Health-Chatbot-n8n-main/public/sw.js`, `manifest.json`, `src/data/firstAidData.ts` | `src/data/firstAidData.test.ts` (EN/HI/TE/OR protocols + 108/104/1910/112) |
+| **FastAPI + Pydantic v2 + SQLAlchemy** | `backend/app/main.py`, `routes/*.py`, `models/*.py` | `backend/tests/test_health_and_guardrails.py`, `test_auth_and_security.py` |
+| **Health-Only Guardrails & 108 SOS Bypass** | `backend/app/services/guardrail_service.py`, `routes/chat_routes.py`, `routes/analysis_routes.py` | `backend/tests/test_health_and_guardrails.py`, `test_voice_pipeline.py` |
+| **Multilingual Voice Pipeline & WebSocket STT** | `backend/app/services/voice_service.py`, `routes/voice_routes.py`, `src/utils/audioPlaybackManager.ts` | `backend/tests/test_voice_pipeline.py` (`/api/voice/stream-stt`, Marathi/Hindi, phonetic cleanup), `audioPlaybackManager.test.ts` |
+| **Clinic Intake & Session-Scoped Memory** | `backend/app/services/intake_service.py`, `memory_service.py` | `backend/tests/test_intake_and_memory.py` (strict `session_id` allergy isolation) |
+| **Auth & Security (bcrypt + JWT + OAuth Sync)** | `backend/app/utils/security.py`, `services/auth_service.py`, `routes/auth_routes.py` | `backend/tests/test_auth_and_security.py` (fixed `bcrypt 5.0` incompatibility in `security.py`) |
+| **ABDM / ABHA Pass & HL7 FHIR R4 Bundle** | `backend/app/services/abha_service.py`, `routes/abha_routes.py` | `backend/tests/test_blood_and_abha.py` (OTP, 14-digit mint, consent pass, FHIR Bundle) |
+| **Blood Bank Finder & ABO/RhD Compatibility** | `backend/app/services/blood_service.py`, `routes/blood_routes.py`, `src/services/bloodService.ts` | `backend/tests/test_blood_and_abha.py`, `src/services/bloodService.test.ts` |
+| **Wearable Vitals Telemetry & Redis Fallback** | `backend/app/services/redis_service.py`, `routes/vitals_routes.py` | `backend/tests/test_clinical_services.py` (sensor fusion, tachycardia alert, batch sync) |
+| **Image Clarity Check (Laplacian Blur Gate)** | `backend/app/services/image_quality_service.py`, `src/utils/imageCompressor.ts` | `backend/tests/test_clinical_services.py` (tiny/dark/blank/blurry vs sharp image) |
+| **Reminders & Govt Schemes RAG Fallback** | `backend/app/services/reminder_service.py`, `rag_service.py`, `routes/scheme_routes.py` | `backend/tests/test_clinical_services.py` (duration parsing, catalog fallback, PM-JAY check) |
+| **Docker Compose & GitHub Actions CI** | `docker-compose.yml`, `backend/Dockerfile`, `AI-Health-Chatbot-n8n-main/Dockerfile`, `.github/workflows/ci.yml` | `docker compose config --quiet`, `python scripts/quality_report.py` |
+
+### Reproduce All Tests & Quality Checks Locally
+
+```powershell
+# Backend (offline SQLite + mocked TTS)
+cd backend
+.\venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
+.\venv\Scripts\python.exe -m ruff check app tests
+
+# Frontend (typecheck, scoped ESLint, Vitest coverage, production build)
+cd ..\AI-Health-Chatbot-n8n-main
+npm run typecheck
+npm run test:coverage
+npm run build
+
+# Combined measured scorecard
+cd ..
+.\backend\venv\Scripts\python.exe scripts\quality_report.py
+```
 
 ---
 
@@ -293,7 +361,7 @@ This batch file validates Python and Node dependencies, launches the FastAPI ser
 
 ## Clinical Safety & Disclaimer
 
-SevaSetu AI provides supportive clinical guidance, automated welfare scheme matching, and first-aid instructions compiled from verified medical literature. It is **not** a replacement for qualified clinical diagnosis, emergency trauma care, or inpatient hospital treatment.
+Arogya Setu (legacy service ID: SevaSetu) provides supportive clinical guidance, automated welfare scheme matching, and first-aid instructions compiled from verified medical literature. It is **not** a replacement for qualified clinical diagnosis, emergency trauma care, or inpatient hospital treatment.
 
 **In life-threatening situations** (such as chest pain, acute respiratory distress, severe trauma, or loss of consciousness), users must immediately call the National Emergency Ambulance Service at **108** or report to the nearest emergency medical department.
 

@@ -3,30 +3,29 @@
 # =====================================================================
 
 # ---------------------------------------------------------------------
-# 1. Tests & Quality Assurance
+# 1. Tests & Quality Assurance (CI suites in backend/tests & src/ are tracked)
 # ---------------------------------------------------------------------
-test_*.py
-*_test.py
-test_*.js
-test_*.ts
-test_*.tsx
-*.test.js
-*.test.ts
-*.test.jsx
-*.test.tsx
-*.spec.js
-*.spec.ts
-*.spec.jsx
-*.spec.tsx
-tests/
+/test_*.py
+/*_test.py
+backend/test_*.py
+backend/*_test.py
+scripts/test_*.py
 __tests__/
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+coverage/
 nosetests.xml
 coverage.xml
 *,cover
 .hypothesis/
+!backend/tests/
+!backend/tests/**
+!AI-Health-Chatbot-n8n-main/src/**/*.test.ts
+!AI-Health-Chatbot-n8n-main/src/**/*.test.tsx
+!AI-Health-Chatbot-n8n-main/src/test/
+!AI-Health-Chatbot-n8n-main/src/test/**
 
 # ---------------------------------------------------------------------
 # 2. Seed Data & Seeding Scripts

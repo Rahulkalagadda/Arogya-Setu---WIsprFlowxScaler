@@ -15,21 +15,27 @@ export function stopAllSpokenAudio(): void {
       activeAudioEl.onerror = null;
       activeAudioEl.pause();
       activeAudioEl.src = '';
-    } catch {}
+    } catch {
+      // Ignore cleanup errors on detached audio elements.
+    }
     activeAudioEl = null;
   }
 
   if (activeBlobUrl) {
     try {
       URL.revokeObjectURL(activeBlobUrl);
-    } catch {}
+    } catch {
+      // Ignore already-revoked blob URLs.
+    }
     activeBlobUrl = null;
   }
 
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try {
       window.speechSynthesis.cancel();
-    } catch {}
+    } catch {
+      // Ignore speechSynthesis cancel errors in restricted browsers.
+    }
   }
 }
 
@@ -46,7 +52,9 @@ export function clearActiveAudioElement(audio: HTMLAudioElement): void {
   if (activeBlobUrl) {
     try {
       URL.revokeObjectURL(activeBlobUrl);
-    } catch {}
+    } catch {
+      // Ignore already-revoked blob URLs.
+    }
     activeBlobUrl = null;
   }
 }
