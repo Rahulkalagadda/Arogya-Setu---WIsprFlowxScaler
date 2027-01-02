@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from ..config.db import get_db
 from ..services.abha_service import AbhaService
+from ..utils.exceptions import BadRequestError, ForbiddenError, NotFoundError, UnauthorizedError
 
 router = APIRouter(prefix="/abha", tags=["ABDM / ABHA Sovereign Service"])
 
@@ -58,7 +59,7 @@ async def generate_creation_otp(data: AbhaOtpRequest):
         identity_value=data.identity_value
     )
     if result.get("status") == "error":
-        raise HTTPException(status_code=400, detail=result["message"])
+        raise BadRequestError(result["message"])
     return result
 
 @router.post("/create/verify-otp")
@@ -71,7 +72,10 @@ async def verify_and_create_abha(data: AbhaCreateRequest, db: Session = Depends(
         db=db
     )
     if result.get("status") == "error":
-        raise HTTPException(status_code=400, detail=result["message"])
+        msg = result["message"]
+        if "otp" in msg.lower():
+            raise UnauthorizedError(msg, error_code="INVALID_OTP")
+        raise BadRequestError(msg)
     return result
 
 
@@ -86,7 +90,7 @@ async def initiate_abha_verification(data: AbhaVerifyInitRequest, db: Session = 
         db=db
     )
     if result.get("status") == "error":
-        raise HTTPException(status_code=400, detail=result["message"])
+        raise BadRequestError(result["message"])
     return result
 
 @router.post("/verify/confirm")
@@ -98,7 +102,10 @@ async def confirm_abha_verification(data: AbhaVerifyConfirmRequest, db: Session 
         db=db
     )
     if result.get("status") == "error":
-        raise HTTPException(status_code=400, detail=result["message"])
+        msg = result["message"]
+        if "otp" in msg.lower() or "expired" in msg.lower():
+            raise UnauthorizedError(msg, error_code="INVALID_OTP")
+        raise BadRequestError(msg)
     return result
 
 
@@ -126,7 +133,10 @@ async def verify_doctor_consent_pass(data: ConsentVerifyRequest, db: Session = D
         db=db
     )
     if result.get("status") == "error":
-        raise HTTPException(status_code=403, detail=result["message"])
+        msg = result["message"]
+        if "not found" in msg.lower():
+            raise NotFoundError(msg, error_code="CONSENT_NOT_FOUND")
+        raise ForbiddenError(msg, error_code="CONSENT_DENIED")
     return result
 
 

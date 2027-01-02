@@ -1,5 +1,5 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException, WebSocket, WebSocketDisconnect, Response, Query, Depends
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, UploadFile, File, Form, WebSocket, WebSocketDisconnect, Response, Query, Depends, status
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from typing import Optional, List
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from ..config.db import get_db
 from ..models.clinic_handoff_model import ClinicHandoff
 from ..services.voice_service import WisprMedicalCleaner, IndicSTTService, IndicTTSService, _indian_phonetic_cleanup, _is_real_key
 from ..services.intake_service import ClinicIntakeService
+from ..utils.exceptions import BadRequestError, ExternalServiceError, NotFoundError, ServiceUnavailableError
 
 router = APIRouter(prefix="/voice")
 settings = get_settings()
@@ -148,8 +149,17 @@ async def transcribe_audio(
     2. Seamlessly falls back to Groq Whisper API (whisper-large-v3)
     3. Runs Wispr-style medical & phonetic cleaner on final output
     """
+    content = await file.read()
+    if not content:
+        raise BadRequestError("Uploaded audio file is empty.")
+
+    if not _is_real_key(get_settings().GROQ_API_KEY) and not await IndicSTTService.is_vexyl_alive():
+        raise ServiceUnavailableError(
+            "Speech-to-text provider is unavailable (GROQ_API_KEY not set and VEXYL-STT offline).",
+            error_code="STT_NOT_CONFIGURED",
+        )
+
     try:
-        content = await file.read()
         filename = file.filename or "audio.webm"
 
         cleaned_text, engine_used = await IndicSTTService.transcribe(
@@ -163,9 +173,8 @@ async def transcribe_audio(
             "text": cleaned_text,
             "engine": engine_used,
         }
-    except Exception as e:
-        print(f"⚠️ Voice transcription error: {e}")
-        raise HTTPException(status_code=500, detail=f"Voice transcription failed: {str(e)}")
+    except Exception as exc:
+        raise ExternalServiceError(f"Voice transcription provider failed: {exc.__class__.__name__}.") from exc
 
 
 @router.post("/synthesize")
@@ -176,7 +185,7 @@ async def synthesize_speech(req: SynthesizeRequest):
     Falls back gracefully with metadata for browser speech if server TTS is unreachable.
     """
     if not req.text or not req.text.strip():
-        raise HTTPException(status_code=400, detail="Text cannot be empty")
+        raise BadRequestError("Text cannot be empty.")
 
     result = await IndicTTSService.synthesize(
         text=req.text,
@@ -209,7 +218,7 @@ async def stream_tts(
     """Progressive low-latency Indian Neural TTS audio stream for instant HTML5 Audio playback."""
     clean_text, lang_key, pref = IndicTTSService._resolve_synth_params(text, language, voice_preference)
     if not clean_text:
-        raise HTTPException(status_code=400, detail="Text cannot be empty")
+        raise BadRequestError("Text cannot be empty.")
 
     media_type = "audio/wav" if pref == "svara" else "audio/mpeg"
     return StreamingResponse(
@@ -272,7 +281,7 @@ async def create_clinic_handoff(req: ClinicHandoffCreateRequest, db: Session = D
     db.add(handoff)
     db.commit()
     db.refresh(handoff)
-    return {"status": "success", "handoff": _serialize_handoff(handoff)}
+    return JSONResponse(status_code=status.HTTP_201_CREATED, content={"status": "success", "handoff": _serialize_handoff(handoff)})
 
 
 @router.get("/clinic-queue")
@@ -286,7 +295,7 @@ async def list_clinic_queue(db: Session = Depends(get_db)):
 async def get_clinic_handoff(handoff_id: str, db: Session = Depends(get_db)):
     row = db.query(ClinicHandoff).filter(ClinicHandoff.id == handoff_id).first()
     if not row:
-        raise HTTPException(status_code=404, detail="Handoff not found")
+        raise NotFoundError("Handoff not found.")
     return {"status": "success", "handoff": _serialize_handoff(row)}
 
 
@@ -298,7 +307,7 @@ async def assign_clinic_slot(handoff_id: str, req: AssignSlotRequest, db: Sessio
     """
     row = db.query(ClinicHandoff).filter(ClinicHandoff.id == handoff_id).first()
     if not row:
-        raise HTTPException(status_code=404, detail="Handoff not found")
+        raise NotFoundError("Handoff not found.")
 
     token = req.queue_token or f"OPD-{random.randint(101, 999)}"
     clinic = req.clinic_name or row.clinic_name or "Primary Health Centre (PHC)"

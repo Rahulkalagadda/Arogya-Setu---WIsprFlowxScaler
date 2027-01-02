@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from ..config.db import get_db
 from ..services import auth_service
+from ..utils.exceptions import ConflictError, UnauthorizedError
 from pydantic import BaseModel, EmailStr
 from typing import Optional, List, Any
 import json
@@ -31,12 +32,12 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
-@router.post("/signup")
+@router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def signup(request: SignupRequest, db: Session = Depends(get_db)):
     # Check if existing user
     existing = auth_service.get_user_by_email(db, request.email)
     if existing:
-        raise HTTPException(status_code=400, detail="User with this email already exists.")
+        raise ConflictError("User with this email already exists.")
         
     try:
         emergency_contacts_str = "[]"
@@ -95,18 +96,18 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
                 }
             }
         }
-    except Exception as e:
-        print(f"[AUTH ERROR] Signup failure: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to create user: {str(e)}")
+    except Exception:
+        db.rollback()
+        raise
 
 @router.post("/login")
 async def login(request: LoginRequest, db: Session = Depends(get_db)):
     user = auth_service.get_user_by_email(db, request.email)
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials.")
+        raise UnauthorizedError("Invalid credentials.")
         
     if not auth_service.verify_password(request.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials.")
+        raise UnauthorizedError("Invalid credentials.")
 
     parsed_allergies = []
     if user.allergies:

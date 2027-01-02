@@ -7,6 +7,10 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --tb=short --disable-warnings"
+markers = [
+    "unit: fast isolated unit tests without full HTTP/DB workflows",
+    "integration: multi-component HTTP API + SQLite persistence or end-to-end flows",
+]
 
 [tool.coverage.run]
 source = ["app"]

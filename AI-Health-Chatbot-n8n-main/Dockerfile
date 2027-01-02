@@ -20,10 +20,17 @@ RUN npm run build
 # Stage 2: Serve SPA on port 3000 and reverse-proxy /api + WebSockets to backend
 FROM nginx:1.27-alpine
 
+LABEL org.opencontainers.image.title="arogya-setu-frontend" \
+      org.opencontainers.image.description="Arogya Setu React/Vite SPA served via Nginx reverse proxy" \
+      org.opencontainers.image.source="https://github.com/Rahulkalagadda/Arogya-Setu---WIsprFlowxScaler"
+
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,15 +1,18 @@
 import time
+import pytest
 
 from app.services.intake_service import ClinicIntakeService
 from app.services.memory_service import MemoryService
 
 
+@pytest.mark.unit
 def test_appointment_intent_gate():
     assert ClinicIntakeService.has_appointment_intent("Mere bete ko bukhar hai, doctor ko dikhana hai") is True
     assert ClinicIntakeService.has_appointment_intent("Please book a clinic appointment for tomorrow") is True
     assert ClinicIntakeService.has_appointment_intent("Mujhe kal se high fever hai, can I take Dolo 650?") is False
 
 
+@pytest.mark.unit
 def test_intake_state_general_qa_returns_qa_stage():
     state = ClinicIntakeService.build_intake_state(
         turns=[{"role": "user", "content": "What should I eat during mild fever?"}],
@@ -20,6 +23,7 @@ def test_intake_state_general_qa_returns_qa_stage():
     assert state["ready_for_summary"] is False
 
 
+@pytest.mark.unit
 def test_intake_state_multiturn_extraction_and_confirmation():
     turns = [
         {"role": "user", "content": "Mere bete ko kal se bukhar aur sar dard hai, doctor ko dikhana hai."},
@@ -51,6 +55,7 @@ def test_intake_state_multiturn_extraction_and_confirmation():
     assert confirmed["intake_stage"] == "confirmed"
 
 
+@pytest.mark.unit
 def test_spoken_slot_confirmation_multilingual():
     for lang in ("en", "hi", "mr", "te"):
         msg = ClinicIntakeService.build_spoken_slot_confirmation(
@@ -64,6 +69,7 @@ def test_spoken_slot_confirmation_multilingual():
         assert "PHC Pune" in msg
 
 
+@pytest.mark.unit
 def test_memory_extraction_categories():
     allergy = MemoryService.extract_candidate_memory("My son is allergic to Sulfa")
     assert allergy is not None and allergy["memory_type"] == "allergy"
@@ -80,6 +86,7 @@ def test_memory_extraction_categories():
     assert rx is not None and rx["memory_type"] == "prescription"
 
 
+@pytest.mark.integration
 def test_strict_active_session_allergy_isolation(db_session):
     uid = int(time.time() * 1000)
     sess_a = f"ep_scope_A_{uid}"

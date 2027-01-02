@@ -109,7 +109,7 @@ async def get_reports_history(userId: str, db: Session = Depends(get_db)):
     }
 
 
-@router.post("/reports/{userId}")
+@router.post("/reports/{userId}", status_code=201)
 async def create_vault_report(userId: str, data: CreateVaultItemRequest, db: Session = Depends(get_db)):
     new_rep = Report(
         user_id=userId,
@@ -210,9 +210,9 @@ async def delete_single_report(
 
         print(f"✅ Deleted report (id={reportId}, title='{clean_title}') from Supabase DB. Rows affected: {deleted}")
 
-    except Exception as e:
-        print(f"Error deleting report {reportId}: {e}")
+    except Exception:
         db.rollback()
+        raise
 
     return {
         "status": "success",

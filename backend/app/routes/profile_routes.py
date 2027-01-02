@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from ..config.db import get_db
 from ..models.user_model import User
 from ..models.memory_model import HealthMemory
 from ..services.memory_service import MemoryService
+from ..utils.exceptions import NotFoundError
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 import json
@@ -34,7 +35,7 @@ class MemoryConfirmRequest(BaseModel):
 async def get_profile(userId: str, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == userId).first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found.")
+        raise NotFoundError("User not found.")
         
     try:
         allergies = json.loads(user.allergies or "[]")
@@ -81,7 +82,7 @@ async def get_profile(userId: str, db: Session = Depends(get_db)):
 async def update_profile(userId: str, data: ProfileUpdate, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == userId).first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found.")
+        raise NotFoundError("User not found.")
         
     update_data = data.dict(exclude_unset=True)
     if "allergies" in update_data and isinstance(update_data["allergies"], list):
@@ -134,7 +135,7 @@ async def confirm_memory(userId: str, data: MemoryConfirmRequest, db: Session = 
 async def delete_memory(userId: str, memoryId: str, db: Session = Depends(get_db)):
     memory = db.query(HealthMemory).filter(HealthMemory.id == memoryId, HealthMemory.user_id == userId).first()
     if not memory:
-        raise HTTPException(status_code=404, detail="Memory not found.")
+        raise NotFoundError("Memory not found.")
     
     db.delete(memory)
     db.commit()

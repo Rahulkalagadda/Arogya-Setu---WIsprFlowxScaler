@@ -14,3 +14,14 @@ models/
 *.onnx
 *.bin
 *.log
+tests/
+coverage.xml
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+test_*.py
+*_test.py
+scripts/test_*.py
+requirements-dev.txt
+pyproject.toml

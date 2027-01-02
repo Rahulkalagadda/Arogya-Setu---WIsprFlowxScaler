@@ -22,7 +22,7 @@
   <a href="https://vercel.com"><img src="https://img.shields.io/badge/Deploy-Vercel-000000.svg?style=flat&logo=vercel" alt="Vercel" /></a>
 </p>
 
-> **Measured locally (2026-12-30)** — Backend: **33/33 `pytest` passed** (`52.3%` line coverage across `backend/app/`) • Frontend: **16/16 `vitest` passed** (`92.04%` line coverage on 6 scoped modules) • `tsc --noEmit`: **0 errors** • `ruff` correctness gate: **0 errors** • `docker compose config`: **valid**. See [Quality Scorecard](#quality-scorecard) and [Skills & Demonstrable Proof Matrix](#skills--demonstrable-proof-matrix) below to reproduce every metric.
+> **Measured locally (2027-01-02)** — Backend: **45/45 `pytest` passed** (`17` unit + `28` integration, `57.4%` line coverage across `backend/app/`) • Frontend: **21/21 `vitest` passed** (`92.04%` line coverage on 6 scoped modules) • `tsc --noEmit`: **0 errors** • `ruff` correctness gate: **0 errors** • `docker compose config`: **valid**. Architecture docs: [HLD](docs/HLD.md) • [LLD](docs/LLD.md).
 
 ---
 
@@ -188,24 +188,25 @@ Tracked CI test suites (`backend/tests/` and `AI-Health-Chatbot-n8n-main/src/**/
 
 ## Quality Scorecard
 
-All metrics below are **measured directly** from running the repository's automated checks locally on **2026-12-30** (offline/keyless mode). Regenerate the table anytime with `python scripts/quality_report.py`.
+All metrics below are **measured directly** from running the repository's automated checks locally on **2027-01-02** (offline/keyless mode). Regenerate the table anytime with `python scripts/quality_report.py`.
 
 | Check / Metric | Measured Result | Scope & Notes |
 | :--- | :--- | :--- |
-| **Backend unit & integration tests** | **33 / 33 passed** (5.30s) | `backend/tests/` — offline SQLite + mocked TTS |
-| **Backend line coverage (`app/`)** | **52.3%** (`2,206 / 4,214` stmts) | 43 modules via `pytest-cov` (`auth_service.py` 100%, 11 models 100%, `security.py` 94.4%, `guardrail_service.py` 89.8%, `image_quality_service.py` 87.5%) |
+| **Backend unit tests (`pytest -m unit`)** | **17 / 17 passed** (3.02s) | Pure isolated service/security/guardrail/image/blood logic |
+| **Backend integration tests (`pytest -m integration`)** | **28 / 28 passed** (3.29s) | API + SQLite persistence, status codes (`201/400/401/403/404/409/422/500/502/503`), end-to-end journeys |
+| **Backend line coverage (`app/`)** | **57.4%** (`2,496 / 4,346` stmts) | 44 modules via `pytest-cov` (`auth_service.py` 100%, 11 models 100%, `translation_routes.py` 95.5%, `security.py` 94.4%, `appointment_routes.py` 90.9%, `guardrail_service.py` 89.8%, `exceptions.py` 89.4%) |
 | **Backend lint (correctness gate)** | **0 errors** | `ruff check app tests` (`E9, F63, F7, F82`) |
-| **Backend lint debt (advisory)** | **44 `F401`, 4 `F841`** (48 items) | Unused imports/variables across legacy files — tracked in CI advisory step |
+| **Backend lint debt (advisory)** | **44 `F401`, 4 `F841`** (48 items) | Pre-existing unused imports/vars — tracked in CI advisory step |
 | **Frontend TypeScript (`tsc --noEmit`)** | **0 errors** | `AI-Health-Chatbot-n8n-main` |
-| **Frontend unit & component tests** | **16 / 16 passed** (6 files, 4.86s) | Vitest + React Testing Library (`jsdom`) |
+| **Frontend unit & integration tests** | **21 / 21 passed** (8 files, 9.68s) | Vitest + Testing Library (`api.integration.test.ts`, `imageCompressor.test.ts`, component & util tests) |
 | **Frontend scoped line coverage** | **92.04%** (branches: **67.64%**) | Scoped to 6 tested modules (`firstAidData`, `utils`, `Landing`, `Login`, `audioPlaybackManager`, `bloodService`) — **not** whole-`src/` coverage |
 | **Frontend ESLint (7 core/tested files)** | **0 errors, 0 warnings** | `Landing`, `Login`, `Signup`, `utils`, `firstAidData`, `bloodService`, `audioPlaybackManager` |
 | **Frontend ESLint (full repo baseline)** | **157 errors, 28 warnings** | Pre-existing debt (`no-explicit-any`, `no-empty`, `require()` in `tailwind.config.ts`) — reported advisories in CI |
-| **Frontend production build** | **PASS** (10.73s) | `vite build` (`dist/assets/index-*.js`: `2,025.50 kB` / `535.77 kB` gzip) |
-| **Docker Compose validation** | **PASS** | `docker compose config --quiet` |
+| **Frontend production build** | **PASS** (16.72s) | `vite build` (`dist/assets/index-*.js`: `2,025.50 kB` / `535.77 kB` gzip) |
+| **Docker Compose validation** | **PASS** | `docker compose config --quiet` (local daemon stopped, so image builds run in CI) |
 | **Secret & local-DB git hygiene** | **PASS** (0 flagged files) | Checked via `git ls-files` in `scripts/quality_report.py` & CI |
 
-> **CI Status**: `.github/workflows/ci.yml` runs all backend, frontend, Docker-config, and hygiene checks on pushes and PRs to `main`. Note: remote badge status turns green once this workflow is pushed to GitHub.
+> **System Design & CI**: See [docs/HLD.md](docs/HLD.md) (High-Level Design) and [docs/LLD.md](docs/LLD.md) (Low-Level Design, ER diagram, state machines, and HTTP status-code contract). `.github/workflows/ci.yml` runs unit/integration tests, coverage, Docker Compose validation, Docker image builds, and secret hygiene checks on pushes/PRs to `main`.
 
 ---
 
@@ -227,7 +228,10 @@ Every listed capability maps to real source code, automated tests, and a one-com
 | **Wearable Vitals Telemetry & Redis Fallback** | `backend/app/services/redis_service.py`, `routes/vitals_routes.py` | `backend/tests/test_clinical_services.py` (sensor fusion, tachycardia alert, batch sync) |
 | **Image Clarity Check (Laplacian Blur Gate)** | `backend/app/services/image_quality_service.py`, `src/utils/imageCompressor.ts` | `backend/tests/test_clinical_services.py` (tiny/dark/blank/blurry vs sharp image) |
 | **Reminders & Govt Schemes RAG Fallback** | `backend/app/services/reminder_service.py`, `rag_service.py`, `routes/scheme_routes.py` | `backend/tests/test_clinical_services.py` (duration parsing, catalog fallback, PM-JAY check) |
-| **Docker Compose & GitHub Actions CI** | `docker-compose.yml`, `backend/Dockerfile`, `AI-Health-Chatbot-n8n-main/Dockerfile`, `.github/workflows/ci.yml` | `docker compose config --quiet`, `python scripts/quality_report.py` |
+| **Centralized Exceptions & HTTP Status Codes** | `backend/app/utils/exceptions.py`, `main.py`, all route modules | `backend/tests/test_exceptions_and_status_codes.py`, `src/services/api.integration.test.ts` |
+| **End-to-End Integration Journeys** | FastAPI routes + SQLAlchemy SQLite + React API client | `backend/tests/test_integration_flows.py` (`pytest -m integration`) |
+| **System Design (HLD & LLD)** | [docs/HLD.md](docs/HLD.md), [docs/LLD.md](docs/LLD.md) | Mermaid architecture, sequence, ER, class, and state diagrams |
+| **Docker Compose & GitHub Actions CI** | `docker-compose.yml`, `backend/Dockerfile` (non-root `appuser` + `HEALTHCHECK`), `AI-Health-Chatbot-n8n-main/Dockerfile` (`HEALTHCHECK`), `.github/workflows/ci.yml` | `docker compose config --quiet`, `python scripts/quality_report.py` |
 
 ### Reproduce All Tests & Quality Checks Locally
 

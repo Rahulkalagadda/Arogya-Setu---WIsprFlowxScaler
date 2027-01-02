@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from ..config.db import get_db
 from ..models.scheme_model import SchemeCache
 from ..services.rag_service import rag_service
+from ..utils.exceptions import BadRequestError
 from pydantic import BaseModel
 from typing import List, Optional, Dict
 
@@ -84,12 +85,13 @@ async def scheme_eligibility_endpoint(request: EligibilityRequest, db: Session =
 
 @router.post("/pmjay/check-status")
 async def check_pmjay_status(request: PMJAYStatusRequest):
-    # Mocking status check
-    # In a real scenario, this would call government APIs or check a database
-    
+    clean_id = (request.id_number or "").strip()
+    if not clean_id:
+        raise BadRequestError("PM-JAY ID number cannot be empty.")
+
     # Simple logic for demo: If last digit is even, it's active
     try:
-        last_digit = int(request.id_number[-1])
+        last_digit = int(clean_id[-1])
         is_active = last_digit % 2 == 0
     except ValueError:
         is_active = True # Default to active for demo string IDs
@@ -98,7 +100,7 @@ async def check_pmjay_status(request: PMJAYStatusRequest):
         return {
             "status": "Active",
             "name": "Ayushman Bharat Cardholder",
-            "card_number": f"P{'X' * (len(request.id_number) - 4)}{request.id_number[-4:]}",
+            "card_number": f"P{'X' * max(0, len(clean_id) - 4)}{clean_id[-4:]}",
             "benefits": "Eligible for ₹5 Lakh health cover per family per year."
         }
     else:

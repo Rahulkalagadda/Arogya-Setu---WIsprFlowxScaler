@@ -1,6 +1,8 @@
+import pytest
 from app.services.guardrail_service import GuardrailService
 
 
+@pytest.mark.integration
 def test_root_and_health_endpoints(client):
     r_root = client.get("/")
     assert r_root.status_code == 200
@@ -11,6 +13,7 @@ def test_root_and_health_endpoints(client):
     assert r_health.json()["status"] == "ok"
 
 
+@pytest.mark.unit
 def test_blocks_non_health_queries_multilingual():
     blocked_cases = [
         ("en", "Write python code for a web scraper"),
@@ -31,6 +34,7 @@ def test_blocks_non_health_queries_multilingual():
         assert res["rejection_message"]
 
 
+@pytest.mark.unit
 def test_allows_valid_health_queries_and_edge_cases():
     allowed_cases = [
         "I have had fever and headache since yesterday",
@@ -49,6 +53,7 @@ def test_allows_valid_health_queries_and_edge_cases():
         assert res["is_health"] is True, f"False positive block on health query: {query}"
 
 
+@pytest.mark.integration
 def test_chat_and_analysis_endpoints_enforce_health_guardrail(client):
     r_text = client.post(
         "/api/chat",

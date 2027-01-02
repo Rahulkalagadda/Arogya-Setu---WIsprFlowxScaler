@@ -1,9 +1,11 @@
 import datetime
+import pytest
 
 from app.services.abha_service import AbhaService
 from app.services.blood_service import blood_service
 
 
+@pytest.mark.unit
 def test_blood_compatibility_prbc_and_plasma():
     o_neg = blood_service.get_compatibility("O-", "prbc")
     assert o_neg["is_universal_donor"] is True
@@ -22,6 +24,7 @@ def test_blood_compatibility_prbc_and_plasma():
     assert plasma_o["is_universal_recipient"] is True
 
 
+@pytest.mark.unit
 def test_haversine_distance_and_donor_eligibility():
     assert blood_service.haversine_distance(19.0, 72.8, 19.0, 72.8) == 0.0
     mumbai_delhi_km = blood_service.haversine_distance(19.0760, 72.8777, 28.6139, 77.2090)
@@ -40,6 +43,7 @@ def test_haversine_distance_and_donor_eligibility():
     assert low_weight["weight_qualified"] is False
 
 
+@pytest.mark.integration
 def test_blood_routes_search_sos_and_fulfill(client):
     r_banks = client.get("/api/blood/banks", params={"district": "Mumbai", "blood_group": "O+"})
     assert r_banks.status_code == 200
@@ -67,7 +71,7 @@ def test_blood_routes_search_sos_and_fulfill(client):
             "clinical_reason": "CI Test",
         },
     )
-    assert r_sos.status_code == 200
+    assert r_sos.status_code == 201
     created = r_sos.json()
     sos_id = created["id"]
     assert "api.whatsapp.com/send" in created["whatsapp_share_url"]
@@ -76,6 +80,7 @@ def test_blood_routes_search_sos_and_fulfill(client):
     assert r_fulfill.status_code == 200
 
 
+@pytest.mark.integration
 def test_abha_creation_verification_consent_and_fhir(db_session):
     bad_aadhaar = AbhaService.generate_creation_otp("aadhaar", "1234")
     assert bad_aadhaar["status"] == "error"

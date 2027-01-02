@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 from ..config.db import get_db
 from ..models.appointment_model import Appointment
 from pydantic import BaseModel
 import datetime
-from typing import List, Optional
+from typing import Optional
 
 router = APIRouter(prefix="/appointments")
 
@@ -16,7 +16,7 @@ class AppointmentCreate(BaseModel):
     phone_number: str
     symptoms: Optional[str] = None
 
-@router.post("")
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def book_appointment(data: AppointmentCreate, db: Session = Depends(get_db)):
     try:
         new_appointment = Appointment(
@@ -44,9 +44,9 @@ async def book_appointment(data: AppointmentCreate, db: Session = Depends(get_db
                 "status": new_appointment.status
             }
         }
-    except Exception as e:
-        print(f"Error booking appointment: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to book appointment.")
+    except Exception:
+        db.rollback()
+        raise
 
 @router.get("/{userId}")
 async def get_appointments(userId: str, db: Session = Depends(get_db)):

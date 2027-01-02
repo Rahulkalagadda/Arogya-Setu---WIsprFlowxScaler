@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 
 from ..services.qdrant_service import qdrant_service
+from ..utils.exceptions import BadRequestError
 
 router = APIRouter()
 
@@ -115,6 +116,8 @@ def _code_to_lang_name(code: str) -> str:
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat_endpoint(request: ChatRequest, db: Session = Depends(get_db)):
+    if not request.message or not request.message.strip():
+        raise BadRequestError("Message cannot be empty.")
     user_id = request.effective_user_id
     is_voice = bool(request.is_voice_mode)
 

@@ -5,3 +5,8 @@ dist-ssr/
 .env.*
 !.env.example
 *.log
+coverage/
+src/**/*.test.ts
+src/**/*.test.tsx
+src/test/
+vitest.config.ts

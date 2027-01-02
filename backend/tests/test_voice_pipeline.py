@@ -1,6 +1,7 @@
 import math
 import struct
 import time
+import pytest
 
 from app.services.voice_service import (
     IndicSTTService,
@@ -23,6 +24,7 @@ def _make_pcm_speech(samples_count: int = 16000) -> bytes:
     return struct.pack(f"<{samples_count}h", *vals)
 
 
+@pytest.mark.integration
 def test_voice_status_keyless(client):
     res = client.get("/api/voice/status")
     assert res.status_code == 200
@@ -33,6 +35,7 @@ def test_voice_status_keyless(client):
     assert "active_tts_engine" in data
 
 
+@pytest.mark.integration
 def test_phonetic_cleanup_and_meaningful_words(client):
     res = client.post(
         "/api/voice/wispr-clean",
@@ -52,6 +55,7 @@ def test_phonetic_cleanup_and_meaningful_words(client):
     assert WisprMedicalCleaner.count_meaningful_words("uh um paracitamol") == 1
 
 
+@pytest.mark.unit
 def test_marathi_vs_hindi_and_recent_context():
     assert IndicSTTService.detect_language_code("मला कालपासून ताप आणि सर्दी आहे") == "mr"
     assert IndicSTTService.detect_language_code("बाळाच्या डोळ्यात जळजळ") == "mr"
@@ -60,6 +64,7 @@ def test_marathi_vs_hindi_and_recent_context():
     assert IndicSTTService.detect_language_code("मुझे कल से तेज बुखार और खांसी है", recent_language="mr") == "hi"
 
 
+@pytest.mark.integration
 def test_hinglish_and_unsupported_languages(client):
     assert WisprMedicalCleaner.detect_code_switched_style("Mujhe kal se high fever hai, can I take Dolo 650?") == "hinglish"
     assert IndicSTTService.detect_language_code("Bonjour, j'ai mal à la tête", whisper_lang="french") == "unsupported"
@@ -81,6 +86,7 @@ def test_hinglish_and_unsupported_languages(client):
     assert "Indian languages" in data["response"]
 
 
+@pytest.mark.unit
 def test_indic_phonetic_bridging_and_spoken_reply_expansion():
     pa_bridged = IndicTTSService._indic_script_to_devanagari("ਬੱਚਾ ਨੂੰ ਬੁਖਾਰ ਹੈ", "pa")
     assert "्" in pa_bridged
@@ -101,6 +107,7 @@ def test_indic_phonetic_bridging_and_spoken_reply_expansion():
     assert len(spoken.split()) <= 35
 
 
+@pytest.mark.unit
 def test_noise_silence_and_hallucination_filter():
     assert IndicSTTService.has_speech_energy(_make_pcm_fan_noise(), min_rms=95.0) is False
     assert IndicSTTService.has_speech_energy(_make_pcm_speech(), min_rms=95.0) is True
@@ -108,6 +115,7 @@ def test_noise_silence_and_hallucination_filter():
     assert IndicSTTService.filter_hallucination("Subtitles by the Amara.org community") == ""
 
 
+@pytest.mark.integration
 def test_multilingual_emergency_108_bypass(client):
     cases = [
         ("en", "My grandfather has severe chest pain and difficulty breathing"),
@@ -134,6 +142,7 @@ def test_multilingual_emergency_108_bypass(client):
         assert "**" not in body["response"]
 
 
+@pytest.mark.integration
 def test_unclear_single_word_asks_clarification_instead_of_dosage(client):
     res = client.post(
         "/api/chat",
@@ -152,6 +161,7 @@ def test_unclear_single_word_asks_clarification_instead_of_dosage(client):
     assert "500" not in body["response"] and "mg" not in body["response"].lower()
 
 
+@pytest.mark.integration
 def test_clinic_handoff_and_receptionist_slot_assignment(client):
     handoff_res = client.post(
         "/api/voice/clinic-handoff",
@@ -169,7 +179,7 @@ def test_clinic_handoff_and_receptionist_slot_assignment(client):
             "clinic_name": "PHC Badlapur",
         },
     )
-    assert handoff_res.status_code == 200
+    assert handoff_res.status_code == 201
     handoff = handoff_res.json()["handoff"]
     hid = handoff["id"]
     assert handoff["status"] == "Confirmed & Sent"
@@ -189,6 +199,7 @@ def test_clinic_handoff_and_receptionist_slot_assignment(client):
     assert "11:30 AM Today" in slot_body["spoken_confirmation"]
 
 
+@pytest.mark.integration
 def test_websocket_stream_stt_noise_discard_and_interim_fallback(client):
     with client.websocket_connect("/api/voice/stream-stt?language=auto") as ws:
         ready = ws.receive_json()
@@ -208,6 +219,7 @@ def test_websocket_stream_stt_noise_discard_and_interim_fallback(client):
         assert "Paracetamol" in final_mr["text"]
 
 
+@pytest.mark.integration
 def test_tts_synthesize_uses_mocked_engine_offline(client):
     res = client.post(
         "/api/voice/synthesize",

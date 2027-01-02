@@ -53,7 +53,13 @@ jobs:
         continue-on-error: true
         run: ruff check --select F401,F841 --statistics app tests
 
-      - name: Run pytest with coverage
+      - name: Run unit tests
+        run: pytest -m unit
+
+      - name: Run integration tests
+        run: pytest -m integration
+
+      - name: Run full pytest suite with coverage
         run: |
           pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml
 
@@ -159,6 +165,12 @@ jobs:
 
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
+
+      - name: Build backend Docker image
+        run: docker build -t arogya-setu-backend:ci ./backend
+
+      - name: Build frontend Docker image
+        run: docker build -t arogya-setu-frontend:ci ./AI-Health-Chatbot-n8n-main
 
       - name: Ensure no secrets, keys, or local DBs are tracked
         run: |

@@ -1,4 +1,5 @@
 import io
+import pytest
 
 from PIL import Image, ImageDraw
 
@@ -14,6 +15,7 @@ def _png_bytes(img: Image.Image) -> bytes:
     return buf.getvalue()
 
 
+@pytest.mark.unit
 def test_vitals_partial_fusion_batch_and_tachycardia_alert():
     uid = "ci_vitals_user"
     r1 = RedisVitalsService.cache_live_vital(
@@ -56,6 +58,7 @@ def test_vitals_partial_fusion_batch_and_tachycardia_alert():
     assert RedisVitalsService.get_live_vitals(uid)["vitals"]["heart_rate"] == 74
 
 
+@pytest.mark.integration
 def test_vitals_api_endpoints(client):
     r_stream = client.post(
         "/api/vitals/live-stream",
@@ -76,6 +79,7 @@ def test_vitals_api_endpoints(client):
     assert r_manual.json()["status"] == "success"
 
 
+@pytest.mark.unit
 def test_reminder_service_parsing():
     assert ReminderService.check_reminder("What causes headaches?")["is_reminder"] is False
 
@@ -98,6 +102,7 @@ def test_reminder_service_parsing():
     assert hrs["reminder"]["duration_seconds"] == 7200
 
 
+@pytest.mark.unit
 def test_image_quality_service_clarity_checks():
     ok, _ = ImageQualityService.check_image_clarity(b"not-an-image")
     assert ok is False
@@ -127,6 +132,7 @@ def test_image_quality_service_clarity_checks():
     assert ok is True and msg == ""
 
 
+@pytest.mark.integration
 def test_rag_fallback_and_scheme_routes(client):
     rag_service.initialize_index([
         {

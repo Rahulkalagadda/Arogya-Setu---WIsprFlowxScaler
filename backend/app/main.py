@@ -17,6 +17,7 @@ from .services.rag_service import rag_service
 from .models.search_model import Base as SearchBase
 from .models.scheme_model import SchemeCache
 from .config.settings import get_settings
+from .utils.exceptions import RequestIDMiddleware, register_exception_handlers
 from sqlalchemy import text
 import datetime
 import uvicorn
@@ -144,7 +145,9 @@ try:
 except Exception as e:
     print(f"⚠️ Notice: DB initialization notice: {e}")
 
-app = FastAPI(title="SevaSetu AI Health Chatbot Backend")
+app = FastAPI(title="Arogya Setu AI Health Chatbot Backend")
+app.add_middleware(RequestIDMiddleware)
+register_exception_handlers(app)
 print("[INFO] Backend service is initializing...")
 
 # Middleware
